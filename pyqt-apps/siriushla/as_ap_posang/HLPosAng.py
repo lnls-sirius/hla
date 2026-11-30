@@ -154,8 +154,8 @@ class PosAngCorr(SiriusMainWindow):
         self.vgbox.setLayout(self._setupDeltaControlLayout('y'))
 
         # correctors
-        self.corrgbox = QGroupBox('Correctors', self)
-        self.corrgbox.setLayout(self._setupCorrectorsLayout())
+        self.corrgbox, self.othergbox = None, None
+        self._setupCorrectorsLayout()
 
         # status
         self.statgbox = QGroupBox('Correction Status', self)
@@ -171,7 +171,8 @@ class PosAngCorr(SiriusMainWindow):
         glay.addWidget(self.hgbox, 3, 0)
         glay.addWidget(self.vgbox, 3, 1)
         glay.addWidget(self.corrgbox, 4, 0, 1, 2)
-        glay.addWidget(self.statgbox, 5, 0, 1, 2)
+        glay.addWidget(self.othergbox, 5, 0, 1, 2)
+        glay.addWidget(self.statgbox, 6, 0, 1, 2)
 
         # menu
         act_settings = self.menuBar().addAction('Settings')
@@ -237,18 +238,20 @@ class PosAngCorr(SiriusMainWindow):
         return lay
 
     def _setupCorrectorsLayout(self):
-        lay = QGridLayout()
-        lay.setVerticalSpacing(9)
-        lay.setHorizontalSpacing(9)
+        self.corrgbox = QGroupBox('Correctors', self)
+        lay_corr = QGridLayout(self.corrgbox)
 
-        label_kicksp = QLabel('<h4>Kick-SP</h4>', self)
-        label_kickrb = QLabel('<h4>Kick-RB</h4>', self)
-        label_kickref = QLabel('<h4>RefKick-Mon</h4>', self)
-        lay.addWidget(label_kicksp, 0, 2)
-        lay.addWidget(label_kickrb, 0, 3)
-        lay.addWidget(label_kickref, 0, 4)
+        self.othergbox = QGroupBox('Others', self)
+        lay_others = QGridLayout(self.othergbox)
 
-        idx = 1
+        self.ch_grp = QGroupBox('Horizontal', self)
+        _lay_ch = QGridLayout(self.ch_grp)
+        self.cv_grp = QGroupBox('Vertical', self)
+        _lay_cv = QGridLayout(self.cv_grp)
+
+        _lay_ot = lay_others
+
+        idx_per_mag = [0, 0, 0]
         for corrid, corr in self.corrs.items():
             pbt = QPushButton(qta.icon('fa5s.list-ul'), '', self)
             pbt.setObjectName('pbt')
@@ -276,21 +279,28 @@ class PosAngCorr(SiriusMainWindow):
                 propty='RefKick'+corrid+'-Mon'), keep_unit=True)
             lb_ref.showUnits = True
 
-            lay.addWidget(pbt, idx, 0, alignment=Qt.AlignTop)
-            lay.addWidget(
-                lb_name, idx, 1, alignment=Qt.AlignLeft | Qt.AlignTop)
-            lay.addWidget(le_sp, idx, 2, alignment=Qt.AlignTop)
-            lay.addWidget(lb_rb, idx, 3, alignment=Qt.AlignTop)
-            lay.addWidget(lb_ref, idx, 4, alignment=Qt.AlignTop)
-            idx += 1
+            if 'CV' in corr:
+                _lay = _lay_cv
+                idx = 1
+            else:
+                _lay = _lay_ch
+                idx = 0
+            idx_per_mag[idx] += 1
 
-        lay.addItem(
-            QSpacerItem(0, 15, QSzPlcy.Preferred, QSzPlcy.Fixed), idx, 0)
+            _idx = idx_per_mag[idx]
+            _lay.addWidget(pbt, _idx, 0, alignment=Qt.AlignTop)
+            _lay.addWidget(lb_name, _idx, 1, alignment=Qt.AlignLeft | Qt.AlignTop)
+            _lay.addWidget(le_sp, _idx, 2, alignment=Qt.AlignTop)
+            _lay.addWidget(lb_rb, _idx, 3, alignment=Qt.AlignTop)
+            _lay.addWidget(lb_ref, _idx, 4, alignment=Qt.AlignTop)
+
+        lay_corr.addWidget(self.ch_grp, 1, 0, idx_per_mag[0] + 1, 5)
+        lay_corr.addWidget(self.cv_grp, 2 + idx_per_mag[0], 0, idx_per_mag[1] + 1, 5)
 
         kckr = 'BO-01D:PU-InjKckr' if self._tl == 'TB' \
             else 'SI-01SA:PU-InjNLKckr'
         self._kckr_name = _PVName(kckr)
-        lay.addItem(QSpacerItem(0, 8, QSzPlcy.Ignored, QSzPlcy.Fixed))
+
         pb_kckr = QPushButton(qta.icon('fa5s.list-ul'), '', self)
         pb_kckr.setObjectName('pb')
         pb_kckr.setStyleSheet("""
@@ -312,22 +322,22 @@ class PosAngCorr(SiriusMainWindow):
         lb_kckr_mn = SiriusLabel(self, self._kckr_name.substitute(
             prefix=self._prefix, propty='Kick-Mon'), keep_unit=True)
         lb_kckr_mn.showUnits = True
-        lay.addWidget(pb_kckr, idx+2, 0, alignment=Qt.AlignTop)
-        lay.addWidget(
-            lb_kckr_name, idx+2, 1, alignment=Qt.AlignLeft | Qt.AlignTop)
-        lay.addWidget(lb_kckr_sp, idx+2, 2, alignment=Qt.AlignTop)
-        lay.addWidget(lb_kckr_rb, idx+2, 3, alignment=Qt.AlignTop)
-        lay.addWidget(lb_kckr_mn, idx+2, 4, alignment=Qt.AlignTop)
+
+        idx_per_mag[2] += 1
+        idx = idx_per_mag[2]
+        _lay_ot.addWidget(pb_kckr, idx+1, 0, alignment=Qt.AlignTop)
+        _lay_ot.addWidget(lb_kckr_name, idx+1, 1, alignment=Qt.AlignLeft | Qt.AlignTop)
+        _lay_ot.addWidget(lb_kckr_sp, idx+1, 2, alignment=Qt.AlignTop)
+        _lay_ot.addWidget(lb_kckr_rb, idx+1, 3, alignment=Qt.AlignTop)
+        _lay_ot.addWidget(lb_kckr_mn, idx+1, 4, alignment=Qt.AlignTop)
 
         if self._tl == 'TB':
+            idx = idx_per_mag[2] + 2
             pref = self._prefix + ('-' if self._prefix else '')
-            lay.addItem(QSpacerItem(0, 8, QSzPlcy.Ignored, QSzPlcy.Fixed))
-
             label_voltsp = QLabel('<h4>Amplitude-SP</h4>', self)
             label_voltrb = QLabel('<h4>Amplitude-RB</h4>', self)
-            lay.addWidget(label_voltsp, idx+3, 2)
-            lay.addWidget(label_voltrb, idx+3, 3)
-
+            _lay_ot.addWidget(label_voltsp, idx, 2)
+            _lay_ot.addWidget(label_voltrb, idx, 3)
             lb_kly2_name = QLabel('Klystron 2', self)
             le_kly2_sp = PyDMSpinboxScrollbar(
                 self, pref+'LA-RF:LLRF:KLY2:SET_AMP')
@@ -340,11 +350,15 @@ class PosAngCorr(SiriusMainWindow):
             lb_kly2_rb.precisionFromPV = False
             lb_kly2_rb.precision = 2
             lb_kly2_rb.showUnits = True
-            lay.addWidget(lb_kly2_name, idx+4, 1,
-                          alignment=Qt.AlignLeft | Qt.AlignTop)
-            lay.addWidget(le_kly2_sp, idx+4, 2, alignment=Qt.AlignTop)
-            lay.addWidget(lb_kly2_rb, idx+4, 3, alignment=Qt.AlignTop)
-        return lay
+            _lay_ot.addWidget(lb_kly2_name, idx + 1, 1, alignment=Qt.AlignLeft | Qt.AlignTop)
+            _lay_ot.addWidget(le_kly2_sp, idx + 1, 2, alignment=Qt.AlignTop)
+            _lay_ot.addWidget(lb_kly2_rb, idx + 1, 3, alignment=Qt.AlignTop)
+
+        for _lay in [_lay_ch, _lay_cv, _lay_ot]:
+            _lay.addWidget(QLabel('<h4>Kick-SP</h4>', self), 0, 2, alignment=Qt.AlignTop)
+            _lay.addWidget(QLabel('<h4>Kick-RB</h4>', self), 0, 3, alignment=Qt.AlignTop)
+            _lay.addWidget(QLabel('<h4>RefKick-Mon</h4>', self), 0, 4, alignment=Qt.AlignTop)
+        return
 
     def _setupStatusLayout(self):
         self.log = PyDMLogLabel(
