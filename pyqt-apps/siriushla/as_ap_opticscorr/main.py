@@ -1392,7 +1392,7 @@ class SITuneCorrWindow(SiriusMainWindow):
         maxtuneerr_lbl = QLabel("Max. Tune Err.", self.wid_atcr)
         lay_atcr.addWidget(maxtuneerr_lbl, ln, 0, alignment=_qtal)
 
-        maxtuneerrpvn = "LoopMaxTuneXErr-{}"
+        maxtuneerrpvn = "LoopMaxTuneErr-{}"
         maxtuneerr_wid = SiriusSpinbox(
             self.wid_atcr,
             self.ioc_prefix.substitute(propty=maxtuneerrpvn.format("SP")),
