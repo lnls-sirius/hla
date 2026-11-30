@@ -1262,7 +1262,13 @@ class SITuneCorrWindow(SiriusMainWindow):
         menuopen = QMenu("Open", menubar)
         actions = (
             ("IOC &Log", "IOC Log", "", True, self.ioc_log),
-            ("Strength &Monitor", "Strength Monitor", "", True, self.qfams_kl_table),
+            (
+                "Strength &Monitor",
+                "Strength Monitor",
+                "",
+                True,
+                self.qfams_kl_table,
+            ),
             ("IOC &Control", "IOC Control", "", True, self.tunefb_control),
         )
         self.setMenuBar(menubar)
@@ -1845,8 +1851,11 @@ class SITuneCorrWindow(SiriusMainWindow):
         if plane not in ["X", "Y"]:
             return
 
-        src = self._tunexsrc_pv.value if plane == "X" \
+        src = (
+            self._tunexsrc_pv.value
+            if plane == "X"
             else self._tuneysrc_pv.value
+        )
 
         if src is None:
             return
@@ -2011,6 +2020,8 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         self.y_signal = None
         self.shift_signal = None
         self._shift = 0.0
+        self.marker_xsignal = None
+        self.marker_ysignal = None
 
         self._x_data_full = None
         self._y_data_full = None
@@ -2024,16 +2035,33 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         self.backgroundColor = QColor(255, 255, 255)
         self.showLegend = False
 
+        color = "blue" if self.plane == "H" else "red"
         self.addChannel(
             y_channel=f"FAKE:Spectrum{self.plane}",
             name=f"Tune {self.plane}",
             redraw_mode=2,
-            color="blue" if self.plane == "H" else "red",
+            color=color,
             lineWidth=1,
             lineStyle=Qt.SolidLine,
         )
         self.curve = self.curveAtIndex(0)
         self.curve.setVisible(True)
+
+        self.addChannel(
+            x_channel=f"FAKE:MarkerX-{self.plane}",
+            y_channel=f"FAKE:MarkerY-{self.plane}",
+            name=f"Tune {self.plane}",
+            redraw_mode=2,
+            color=color,
+            lineStyle=0,
+            lineWidth=1,
+            symbol="o",
+            symbolSize=12,
+        )
+        self.marker = self.curveAtIndex(1)
+        self.marker.setVisible(True)
+        self.marker.setSymbolBrush(QColor(color))
+        self._marker = [self._as_array(0), self._as_array(0)]
 
         self.ref_tune_signal = SiriusConnectionSignal(
             self.ioc_prefix.substitute(
@@ -2089,7 +2117,7 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
 
     def _handle_source_change(self, value):
         src = self._enum_map.get(value, str(value))
-        print(f'Change {self.plane.upper()} SRC:', src)
+        print(f"Change {self.plane.upper()} SRC:", src)
         self._set_source(src)
 
     def _set_source(self, src):
@@ -2104,19 +2132,28 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
             self.y_signal.disconnect()
         if self.shift_signal:
             self.shift_signal.disconnect()
+        if self.marker_xsignal:
+            self.marker_xsignal.disconnect()
+        if self.marker_ysignal:
+            self.marker_ysignal.disconnect()
 
         self.x_signal = None
         self.y_signal = None
         self.shift_signal = None
+        self.marker_xsignal = None
+        self.marker_ysignal = None
 
         self._x_data_full = None
         self._y_data_full = None
 
+        prefix = self.prefix
+        self.prefix = ""
         if "TuneSpec" in src:
             self._configure_tunespec_source()
         elif "BbB" in src:
-            mode = src.split("_")[1]
-            self._configure_bbb_source(mode)
+            _, mode, marker = src.split("_")
+            self._configure_bbb_source(mode, marker)
+        self.prefix = prefix
 
     def _configure_tunespec_source(self):
         plane = self.plane
@@ -2136,12 +2173,28 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
                 prefix=self.prefix
             )
         )
+        self.marker_xsignal = SiriusConnectionSignal(
+            _PVName(f"SI-Glob:DI-Tune-{plane}:TuneFrac-Mon").substitute(
+                prefix=self.prefix
+            )
+        )
+        self.marker_ysignal = SiriusConnectionSignal(
+            _PVName(f"SI-Glob:DI-TuneProc-{plane}:MarkY1-Mon").substitute(
+                prefix=self.prefix
+            )
+        )
 
         self.x_signal.new_value_signal[_np.ndarray].connect(self._receive_x)
         self.y_signal.new_value_signal[_np.ndarray].connect(self._receive_y)
         self.shift_signal.new_value_signal[float].connect(self._receive_shift)
+        self.marker_xsignal.new_value_signal[float].connect(
+            self._update_marker_chx
+        )
+        self.marker_ysignal.new_value_signal[float].connect(
+            self._update_marker_chy
+        )
 
-    def _configure_bbb_source(self, mode):
+    def _configure_bbb_source(self, mode, marker):
         plane = self.plane
 
         self.shift_signal = SiriusConnectionSignal(
@@ -2149,7 +2202,6 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
                 prefix=self.prefix
             )
         )
-
         self.x_signal = SiriusConnectionSignal(
             _PVName(f"SI-Glob:DI-BbBProc-{plane}:{mode}_FREQ").substitute(
                 prefix=self.prefix
@@ -2161,10 +2213,36 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
                 prefix=self.prefix
             )
         )
+        self.marker_xsignal = SiriusConnectionSignal(
+            _PVName(
+                f"SI-Glob:DI-BbBProc-{plane}:{mode}_{marker}_TUNE"
+            ).substitute(prefix=self.prefix)
+        )
+        self.marker_ysignal = SiriusConnectionSignal(
+            _PVName(
+                f"SI-Glob:DI-BbBProc-{plane}:{mode}_{marker}_PEAK"
+            ).substitute(prefix=self.prefix)
+        )
 
         self.x_signal.new_value_signal[_np.ndarray].connect(self._receive_x)
         self.y_signal.new_value_signal[_np.ndarray].connect(self._receive_y)
         self.shift_signal.new_value_signal[float].connect(self._receive_shift)
+        self.marker_xsignal.new_value_signal[float].connect(
+            self._update_marker_chx
+        )
+        self.marker_ysignal.new_value_signal[float].connect(
+            self._update_marker_chy
+        )
+
+    def _update_marker_chx(self, value):
+        self._marker[0] = self._as_array(value)
+        self.marker.receiveXWaveform(self._marker[0])
+        self.marker.receiveYWaveform(self._marker[1])
+
+    def _update_marker_chy(self, value):
+        self._marker[1] = self._as_array(value)
+        self.marker.receiveXWaveform(self._marker[0])
+        self.marker.receiveYWaveform(self._marker[1])
 
     def _update_reftune(self, value):
         if value is not None:
@@ -2220,12 +2298,10 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
                     x = x[mask]
                     y = y[mask]
 
-            y = y / self._shift
             x = x / self._shift
 
         else:
             x = x - self._shift
-            y = y - self._shift
 
         self.curve.receiveXWaveform(x)
         self.curve.receiveYWaveform(y)
