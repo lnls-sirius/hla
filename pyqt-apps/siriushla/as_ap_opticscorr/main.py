@@ -1392,35 +1392,62 @@ class SITuneCorrWindow(SiriusMainWindow):
         maxtuneerr_lbl = QLabel("Max. Tune Err.", self.wid_atcr)
         lay_atcr.addWidget(maxtuneerr_lbl, ln, 0, alignment=_qtal)
 
-        maxtuneerrpvn = "LoopMaxTuneErr-{}"
-        maxtuneerr_wid = SiriusSpinbox(
+        maxtunexerrpvn = "LoopMaxTuneXErr-{}"
+        maxtunexerr_wid = SiriusSpinbox(
             self.wid_atcr,
-            self.ioc_prefix.substitute(propty=maxtuneerrpvn.format("SP")),
+            self.ioc_prefix.substitute(propty=maxtunexerrpvn.format("SP")),
         )
-        maxtuneerr_wid.setSingleStep(0.005)
-        maxtuneerrrb = SiriusLabel(
+        maxtunexerr_wid.setSingleStep(0.005)
+        maxtunexerrrb = SiriusLabel(
             self.wid_atcr,
-            self.ioc_prefix.substitute(propty=maxtuneerrpvn.format("RB")),
+            self.ioc_prefix.substitute(propty=maxtunexerrpvn.format("RB")),
         )
 
-        lay_atcr.addWidget(maxtuneerr_wid, ln, 1, 1, 2)
-        lay_atcr.addWidget(maxtuneerrrb, ln, 3, 1, 2)
+        maxtuneyerrpvn = "LoopMaxTuneYErr-{}"
+        maxtuneyerr_wid = SiriusSpinbox(
+            self.wid_atcr,
+            self.ioc_prefix.substitute(propty=maxtuneyerrpvn.format("SP")),
+        )
+        maxtuneyerr_wid.setSingleStep(0.005)
+        maxtuneyerrrb = SiriusLabel(
+            self.wid_atcr,
+            self.ioc_prefix.substitute(propty=maxtuneyerrpvn.format("RB")),
+        )
+        lay_atcr.addWidget(maxtunexerr_wid, ln, 1, alignment=_qtar)
+        lay_atcr.addWidget(maxtunexerrrb, ln, 2, alignment=_qtal)
+        lay_atcr.addWidget(maxtuneyerr_wid, ln, 3, alignment=_qtar)
+        lay_atcr.addWidget(maxtuneyerrrb, ln, 4, alignment=_qtal)
 
         # Tune Source
         ln += 1
         tunesrc_lbl = QLabel("Tune Source", self.wid_atcr)
         lay_atcr.addWidget(tunesrc_lbl, ln, 0, alignment=_qtal)
 
-        tunesrcpvn = "TuneSrc-{}"
-        tunesrc_cbbx = PyDMEnumComboBox(
-            self, self.ioc_prefix.substitute(propty=tunesrcpvn.format("Sel"))
+        tunexsrcpvn = "TuneXSrc-{}"
+        tunexsrc_cbbx = PyDMEnumComboBox(
+            self, self.ioc_prefix.substitute(propty=tunexsrcpvn.format("Sel"))
         )
-        self.tunesrc_rb = SiriusLabel(
-            self, self.ioc_prefix.substitute(propty=tunesrcpvn.format("Sts"))
+        self.tunexsrc_rb = SiriusLabel(
+            self, self.ioc_prefix.substitute(propty=tunexsrcpvn.format("Sts"))
         )
 
-        lay_atcr.addWidget(tunesrc_cbbx, ln, 1, 1, 2)
-        lay_atcr.addWidget(self.tunesrc_rb, ln, 3, 1, 2)
+        tuneysrcpvn = "TuneYSrc-{}"
+        tuneysrc_cbbx = PyDMEnumComboBox(
+            self, self.ioc_prefix.substitute(propty=tuneysrcpvn.format("Sel"))
+        )
+        self._tuneysrc_pv = _PV(
+            self.ioc_prefix.substitute(propty=tuneysrcpvn.format("Sts")),
+            connection_timeout=0.5,
+        )
+        self.tuneysrc_rb = SiriusLabel(
+            self, self.ioc_prefix.substitute(propty=tuneysrcpvn.format("Sts"))
+        )
+
+        lay_atcr.addWidget(tunexsrc_cbbx, ln, 1, 1, 2)
+        lay_atcr.addWidget(tuneysrc_cbbx, ln, 3, 1, 2)
+        ln += 1
+        lay_atcr.addWidget(self.tunexsrc_rb, ln, 1, 1, 2, alignment=_qtac)
+        lay_atcr.addWidget(self.tuneysrc_rb, ln, 3, 1, 2, alignment=_qtac)
 
         # PID parameters
         ln += 1
@@ -1430,17 +1457,24 @@ class SITuneCorrWindow(SiriusMainWindow):
         _qtac = Qt.AlignCenter
         _qtal = Qt.AlignLeft
         hpl.addWidget(
-            QLabel("<h4>Kp</h4>", self.wid_atcr, alignment=_qtac), 1, 0
+            QLabel("<h4>Kp</h4>", self.wid_atcr, alignment=_qtac), 2, 0
         )
         hpl.addWidget(
-            QLabel("<h4>Ki</h4>", self.wid_atcr, alignment=_qtac), 2, 0
+            QLabel("<h4>Ki</h4>", self.wid_atcr, alignment=_qtac), 3, 0
         )
         hpl.addWidget(
-            QLabel("<h4>Kd</h4>", self.wid_atcr, alignment=_qtac), 3, 0
+            QLabel("<h4>Kd</h4>", self.wid_atcr, alignment=_qtac), 4, 0
+        )
+        hpl.addWidget(
+            QLabel("<h4>X</h4>", self.wid_atcr, alignment=_qtac), 1, 1, 1, 2
+        )
+        hpl.addWidget(
+            QLabel("<h4>Y</h4>", self.wid_atcr, alignment=_qtac), 1, 3, 1, 2
         )
         self.tunepid_pvs = [
-            self.ioc_prefix.substitute(propty="LoopPID" + _k + _pvt)
+            self.ioc_prefix.substitute(propty="LoopPID" + _k + _pln + _pvt)
             for _k in ["Kp", "Ki", "Kd"]
+            for _pln in ["X", "Y"]
             for _pvt in ["-SP", "-RB"]
         ]
         self.tunepid_widgets = dict(
@@ -1453,13 +1487,15 @@ class SITuneCorrWindow(SiriusMainWindow):
             for _pv in self.tunepid_pvs
         )
         for _pv, wid in self.tunepid_widgets.items():
-            col = 1
+            col = 1 if _pv.split("PID")[-1][2] == "X" else 3
             if _pv.endswith("RB"):
-                col = 3
+                col += 1
+                align = _qtal
             else:
                 wid.setSingleStep(0.05)
-            row = ("Kp", "Ki", "Kd").index(_pv.split("PID")[-1][:2]) + 1
-            hpl.addWidget(wid, row, col, 1, 2)
+                align = _qtar
+            row = ("Kp", "Ki", "Kd").index(_pv.split("PID")[-1][:2]) + 2
+            hpl.addWidget(wid, row, col, alignment=align)
         tempwid.setLayout(hpl)
         lay_atcr.addWidget(tempwid, ln, 0, 1, 5)
         corr_tab.addTab(self.wid_atcr, "Loop")
@@ -2075,7 +2111,7 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         self.addItem(self.ref_line)
         self.ref_line.setVisible(False)
 
-        tunesrc_pv = "TuneSrc-Sts"
+        tunesrc_pv = "Tune{}Src-Sts".format('X' if self.plane == 'H' else 'Y')
         self.tunesrc_signal = SiriusConnectionSignal(
             self.ioc_prefix.substitute(propty=tunesrc_pv)
         )
