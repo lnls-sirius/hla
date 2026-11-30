@@ -326,11 +326,6 @@ class OpticsCorrWindow(SiriusMainWindow):
         lay_tune = QGridLayout()
 
         prec = 5
-        # val = self.tunesourcepvlist_pv.value
-        # tunex_pv, tuney_pv = val if val else ['None', 'None']
-        # tunex_pv = _PVName(tunex_pv).substitute(prefix=self.prefix)
-        # tuney_pv = _PVName(tuney_pv).substitute(prefix=self.prefix)
-
         tunex_pv = self.ioc_prefix.substitute(propty="TuneX-Mon")
         tuney_pv = self.ioc_prefix.substitute(propty="TuneY-Mon")
 
@@ -1391,62 +1386,35 @@ class SITuneCorrWindow(SiriusMainWindow):
         maxtuneerr_lbl = QLabel("Max. Tune Err.", self.wid_atcr)
         lay_atcr.addWidget(maxtuneerr_lbl, ln, 0, alignment=_qtal)
 
-        maxtunexerrpvn = "LoopMaxTuneXErr-{}"
-        maxtunexerr_wid = SiriusSpinbox(
+        maxtuneerrpvn = "LoopMaxTuneXErr-{}"
+        maxtuneerr_wid = SiriusSpinbox(
             self.wid_atcr,
-            self.ioc_prefix.substitute(propty=maxtunexerrpvn.format("SP")),
+            self.ioc_prefix.substitute(propty=maxtuneerrpvn.format("SP")),
         )
-        maxtunexerr_wid.setSingleStep(0.005)
-        maxtunexerrrb = SiriusLabel(
+        maxtuneerr_wid.setSingleStep(0.005)
+        maxtuneerrrb = SiriusLabel(
             self.wid_atcr,
-            self.ioc_prefix.substitute(propty=maxtunexerrpvn.format("RB")),
+            self.ioc_prefix.substitute(propty=maxtuneerrpvn.format("RB")),
         )
 
-        maxtuneyerrpvn = "LoopMaxTuneYErr-{}"
-        maxtuneyerr_wid = SiriusSpinbox(
-            self.wid_atcr,
-            self.ioc_prefix.substitute(propty=maxtuneyerrpvn.format("SP")),
-        )
-        maxtuneyerr_wid.setSingleStep(0.005)
-        maxtuneyerrrb = SiriusLabel(
-            self.wid_atcr,
-            self.ioc_prefix.substitute(propty=maxtuneyerrpvn.format("RB")),
-        )
-        lay_atcr.addWidget(maxtunexerr_wid, ln, 1, alignment=_qtar)
-        lay_atcr.addWidget(maxtunexerrrb, ln, 2, alignment=_qtal)
-        lay_atcr.addWidget(maxtuneyerr_wid, ln, 3, alignment=_qtar)
-        lay_atcr.addWidget(maxtuneyerrrb, ln, 4, alignment=_qtal)
+        lay_atcr.addWidget(maxtuneerr_wid, ln, 1, 1, 2)
+        lay_atcr.addWidget(maxtuneerrrb, ln, 3, 1, 2)
 
         # Tune Source
         ln += 1
         tunesrc_lbl = QLabel("Tune Source", self.wid_atcr)
         lay_atcr.addWidget(tunesrc_lbl, ln, 0, alignment=_qtal)
 
-        tunexsrcpvn = "TuneXSrc-{}"
-        tunexsrc_cbbx = PyDMEnumComboBox(
-            self, self.ioc_prefix.substitute(propty=tunexsrcpvn.format("Sel"))
+        tunesrcpvn = "TuneSrc-{}"
+        tunesrc_cbbx = PyDMEnumComboBox(
+            self, self.ioc_prefix.substitute(propty=tunesrcpvn.format("Sel"))
         )
-        self.tunexsrc_rb = SiriusLabel(
-            self, self.ioc_prefix.substitute(propty=tunexsrcpvn.format("Sts"))
-        )
-
-        tuneysrcpvn = "TuneYSrc-{}"
-        tuneysrc_cbbx = PyDMEnumComboBox(
-            self, self.ioc_prefix.substitute(propty=tuneysrcpvn.format("Sel"))
-        )
-        self._tuneysrc_pv = _PV(
-            self.ioc_prefix.substitute(propty=tuneysrcpvn.format("Sts")),
-            connection_timeout=0.5,
-        )
-        self.tuneysrc_rb = SiriusLabel(
-            self, self.ioc_prefix.substitute(propty=tuneysrcpvn.format("Sts"))
+        self.tunesrc_rb = SiriusLabel(
+            self, self.ioc_prefix.substitute(propty=tunesrcpvn.format("Sts"))
         )
 
-        lay_atcr.addWidget(tunexsrc_cbbx, ln, 1, 1, 2)
-        lay_atcr.addWidget(tuneysrc_cbbx, ln, 3, 1, 2)
-        ln += 1
-        lay_atcr.addWidget(self.tunexsrc_rb, ln, 1, 1, 2, alignment=_qtac)
-        lay_atcr.addWidget(self.tuneysrc_rb, ln, 3, 1, 2, alignment=_qtac)
+        lay_atcr.addWidget(tunesrc_cbbx, ln, 1, 1, 2)
+        lay_atcr.addWidget(self.tunesrc_rb, ln, 3, 1, 2)
 
         # PID parameters
         ln += 1
@@ -2088,8 +2056,9 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         self.addItem(self.ref_line)
         self.ref_line.setVisible(False)
 
+        tunesrc_pv = "TuneSrc-Sts"
         self.tunesrc_signal = SiriusConnectionSignal(
-            self.ioc_prefix.substitute(propty="TuneSrc-Sts")
+            self.ioc_prefix.substitute(propty=tunesrc_pv)
         )
         self.tunesrc_signal.new_value_signal[int].connect(
             self._handle_source_change
@@ -2157,7 +2126,6 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
                 prefix=self.prefix
             )
         )
-
         self.x_signal = SiriusConnectionSignal(
             _PVName(f"SI-Glob:DI-Tune-{plane}:TuneFracArray-Mon").substitute(
                 prefix=self.prefix
