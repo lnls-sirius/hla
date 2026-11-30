@@ -1430,24 +1430,17 @@ class SITuneCorrWindow(SiriusMainWindow):
         _qtac = Qt.AlignCenter
         _qtal = Qt.AlignLeft
         hpl.addWidget(
-            QLabel("<h4>Kp</h4>", self.wid_atcr, alignment=_qtac), 2, 0
+            QLabel("<h4>Kp</h4>", self.wid_atcr, alignment=_qtac), 1, 0
         )
         hpl.addWidget(
-            QLabel("<h4>Ki</h4>", self.wid_atcr, alignment=_qtac), 3, 0
+            QLabel("<h4>Ki</h4>", self.wid_atcr, alignment=_qtac), 2, 0
         )
         hpl.addWidget(
-            QLabel("<h4>Kd</h4>", self.wid_atcr, alignment=_qtac), 4, 0
-        )
-        hpl.addWidget(
-            QLabel("<h4>X</h4>", self.wid_atcr, alignment=_qtac), 1, 1, 1, 2
-        )
-        hpl.addWidget(
-            QLabel("<h4>Y</h4>", self.wid_atcr, alignment=_qtac), 1, 3, 1, 2
+            QLabel("<h4>Kd</h4>", self.wid_atcr, alignment=_qtac), 3, 0
         )
         self.tunepid_pvs = [
-            self.ioc_prefix.substitute(propty="LoopPID" + _k + _pln + _pvt)
+            self.ioc_prefix.substitute(propty="LoopPID" + _k + _pvt)
             for _k in ["Kp", "Ki", "Kd"]
-            for _pln in ["X", "Y"]
             for _pvt in ["-SP", "-RB"]
         ]
         self.tunepid_widgets = dict(
@@ -1460,15 +1453,13 @@ class SITuneCorrWindow(SiriusMainWindow):
             for _pv in self.tunepid_pvs
         )
         for _pv, wid in self.tunepid_widgets.items():
-            col = 1 if _pv.split("PID")[-1][2] == "X" else 3
+            col = 1
             if _pv.endswith("RB"):
-                col += 1
-                align = _qtal
+                col = 3
             else:
                 wid.setSingleStep(0.05)
-                align = _qtar
-            row = ("Kp", "Ki", "Kd").index(_pv.split("PID")[-1][:2]) + 2
-            hpl.addWidget(wid, row, col, alignment=align)
+            row = ("Kp", "Ki", "Kd").index(_pv.split("PID")[-1][:2]) + 1
+            hpl.addWidget(wid, row, col, 1, 2)
         tempwid.setLayout(hpl)
         lay_atcr.addWidget(tempwid, ln, 0, 1, 5)
         corr_tab.addTab(self.wid_atcr, "Loop")
