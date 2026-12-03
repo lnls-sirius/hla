@@ -564,7 +564,7 @@ class TopUpSettingsDialog(SiriusDialog):
         nicknames = list(InjCtrlConst.TOPUP_STANDBY_PUNICKNAMES.copy())
         nicknames += ['LI', 'BOPS', 'BORF']
         names = list(InjCtrlConst.TOPUP_STANDBY_PUNAMES.copy())
-        names += ['LI Warm Up', 'Booster PS', 'Booster RF']
+        names += ['LI PU/RF Warm Up', 'Booster PS', 'Booster RF']
         rspan = 2
         for group in groups:
             grp = QGroupBox(group)
@@ -593,6 +593,7 @@ class TopUpSettingsDialog(SiriusDialog):
                 if nick in nicknames:
                     idx = nicknames.index(nick)
                     name = names[idx]
+                name += ' Standby' if not nick.startswith('LI') else ''
                 _lay.addWidget(QLabel(name), i, 0)
                 _lay.addWidget(sbt_wrm, i, 1)
                 _lay.addWidget(led_wrm, i, 2)
@@ -600,7 +601,7 @@ class TopUpSettingsDialog(SiriusDialog):
                 _lay.addWidget(lbl_tim, i, 4)
                 _lay.setRowMinimumHeight(i, 30)
 
-            _lay.setColumnMinimumWidth(0, 150)
+            _lay.setColumnMinimumWidth(0, 180)
             _len = len(groups[group])
             lay.addWidget(grp, rspan, 0, _len, 5)
             rspan += _len
