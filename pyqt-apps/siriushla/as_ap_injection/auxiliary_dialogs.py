@@ -555,23 +555,21 @@ class TopUpSettingsDialog(SiriusDialog):
             'SI Injection': ['SIInjDpKckr', 'SIInjNLKckr']
         }
 
-        lay = QGridLayout(self)
-        lay.addWidget(title, 0, 0, 1, 5)
-        lay.addWidget(QLabel('Enable State'), 1, 1, 1, 2)
-        lay.addWidget(QLabel('Warm Up Time'), 1, 3, 1, 2)
-
-        _min_hei = 30
-        lay.setRowMinimumHeight(0, _min_hei)
-        lay.setRowMinimumHeight(1, _min_hei)
-
-        _min_width = 180
-        lay.setColumnMinimumWidth(0, _min_width)
+        lay = QVBoxLayout(self)
+        lay_title = QGridLayout()
+        lay_title.addWidget(title, 0, 0, 1, 5)
+        lay.addLayout(lay_title)
+        lay_info = QGridLayout()
+        lay_info.addWidget(QLabel('Enable State'), 0, 1, 1, 2)
+        lay_info.addWidget(QLabel('Warm Up Time'), 0, 3, 1, 2)
+        lay.addLayout(lay_info)
 
         nicknames = list(InjCtrlConst.TOPUP_STANDBY_PUNICKNAMES.copy())
         nicknames += ['LI', 'BOPS', 'BORF']
         names = list(InjCtrlConst.TOPUP_STANDBY_PUNAMES.copy())
         names += ['LI PU/RF Warm Up', 'Booster PS', 'Booster RF']
-        rspan = 2
+        layouts = [lay_info, ]
+        labels = []
         for group in groups:
             grp = QGroupBox(group)
             _lay = QGridLayout(grp)
@@ -599,18 +597,19 @@ class TopUpSettingsDialog(SiriusDialog):
                 if nick in nicknames:
                     idx = nicknames.index(nick)
                     name = names[idx]
-                name += ' Standby' if not nick.startswith('LI') else ''
-                _lay.addWidget(QLabel(name), i, 0)
+                label = QLabel(name)
+                labels.append(label)
+                _lay.addWidget(label, i, 0)
                 _lay.addWidget(sbt_wrm, i, 1)
                 _lay.addWidget(led_wrm, i, 2)
                 _lay.addWidget(spbx_tim, i, 3)
                 _lay.addWidget(lbl_tim, i, 4)
-                _lay.setRowMinimumHeight(i, _min_hei)
+            layouts.append(_lay)
+            lay.addWidget(grp)
 
-            _lay.setColumnMinimumWidth(0, _min_width)
-            _len = len(groups[group])
-            lay.addWidget(grp, rspan, 0, _len, 5)
-            rspan += _len
+        min_width = max(label.sizeHint().width() for label in labels) * 1.15
+        for _lay in layouts:
+            _lay.setColumnMinimumWidth(0, min_width)
 
         self.setStyleSheet('QLabel{qproperty-alignment: AlignCenter;}')
 
