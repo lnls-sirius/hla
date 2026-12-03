@@ -559,7 +559,13 @@ class TopUpSettingsDialog(SiriusDialog):
         lay.addWidget(title, 0, 0, 1, 5)
         lay.addWidget(QLabel('Enable State'), 1, 1, 1, 2)
         lay.addWidget(QLabel('Warm Up Time'), 1, 3, 1, 2)
-        lay.setColumnMinimumWidth(0, 150)
+
+        _min_hei = 30
+        lay.setRowMinimumHeight(0, _min_hei)
+        lay.setRowMinimumHeight(1, _min_hei)
+
+        _min_width = 180
+        lay.setColumnMinimumWidth(0, _min_width)
 
         nicknames = list(InjCtrlConst.TOPUP_STANDBY_PUNICKNAMES.copy())
         nicknames += ['LI', 'BOPS', 'BORF']
@@ -599,9 +605,9 @@ class TopUpSettingsDialog(SiriusDialog):
                 _lay.addWidget(led_wrm, i, 2)
                 _lay.addWidget(spbx_tim, i, 3)
                 _lay.addWidget(lbl_tim, i, 4)
-                _lay.setRowMinimumHeight(i, 30)
+                _lay.setRowMinimumHeight(i, _min_hei)
 
-            _lay.setColumnMinimumWidth(0, 180)
+            _lay.setColumnMinimumWidth(0, _min_width)
             _len = len(groups[group])
             lay.addWidget(grp, rspan, 0, _len, 5)
             rspan += _len
