@@ -1,18 +1,40 @@
-"""BL AP TAT M1"""
-
-from qtpy.QtCore import Qt, QSize
-from qtpy.QtWidgets import QWidget, QGroupBox, \
-    QHBoxLayout, QVBoxLayout, QFrame, QLabel
-
-from pydm.widgets import PyDMLabel
+"""BL AP TAT M1."""
 
 import qtawesome as qta
+from pydm.widgets import PyDMLabel
+from qtpy.QtCore import QSize, Qt
+from qtpy.QtWidgets import (
+    QFrame,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+    QLineEdit,
+)
+from siriuspy.namesys import SiriusPVName
 
-from ..widgets import SiriusLedState, SiriusPushButton, \
-    SiriusSpinbox, PyDMLedMultiChannel
-    
-from .util import Mirror, DIRECTIONS
+from ..util import connect_window
+from ..widgets import (
+    PyDMLedMultiChannel,
+    PyDMStateButton,
+    SiriusDialog,
+    SiriusEnumComboBox,
+    SiriusLabel,
+    SiriusLedState,
+    SiriusPushButton,
+    SiriusSpinbox,
+)
+from .util import DIRECTIONS, Mirror
 
+PV = SiriusPVName('SI-Glob:AP-TuneCorr:RefTune{}')
+PV_SP = PV.substitute(propty_suffix='SP')
+PV_RB = PV.substitute(propty_suffix='RB')
+
+PVTAT = 'TAT:A:PP01:A'
 
 class BLTATMirror(QWidget):
     """TATU Mirror Control Window."""
@@ -44,9 +66,19 @@ class BLTATMirror(QWidget):
         title.setStyleSheet(
             "font-weight: bold; font-size: 12pt;")
         title.setMaximumHeight(30)
-        
+
         main_lay.addWidget(title)
         main_lay.addWidget(self._setupControl())
+
+        self.btn_cfg = QPushButton(
+            qta.icon('fa5s.ellipsis-h'), ' Extra settings', self)
+        self.btn_cfg.setObjectName('btn')
+        self.btn_cfg.setStyleSheet('#btn{icon-size:20px;}')
+        connect_window(
+            self.btn_cfg, BLTATSettingsDialog, self,
+            device=self.device)
+
+        main_lay.addWidget(self.btn_cfg)
 
         window_lay.addWidget(main_frame)
         self.setLayout(window_lay)
@@ -188,3 +220,248 @@ class BLTATMirror(QWidget):
         stop_motor_lay.addWidget(stop_motor_btn)
 
         return stop_motor_frame
+
+
+class BLTATSettingsDialog(SiriusDialog):
+    """TAT M1 Settings."""
+
+    def __init__(self, parent=None, device='', prefix=''):
+        """Init."""
+        super().__init__(parent=parent)
+        self._prefix = prefix
+        self._dev = SiriusPVName(device)
+        self.setObjectName('IDApp')
+        self.setWindowTitle('TAT M1 - Settings')
+        self._setupUi()
+        self.setFocus(True)
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def _setupUi(self):
+        title = QLabel(
+            '<h4>TAT M1 Mirror Settings</h4>', self,
+            alignment=Qt.AlignCenter)
+
+        lay = QVBoxLayout(self)
+        lay.addWidget(title)
+
+        self.tabs = QTabWidget(self)
+
+        self._setup_tabs()
+
+        lay.addWidget(self.tabs)
+
+        self.setStyleSheet('QLabel{qproperty-alignment: AlignCenter;}')
+
+        # self.setMinimumSize(600, 100)
+
+    def _setup_tabs(self):
+        self.tab_limits = self._setup_tab_limits()
+        self.tabs.addTab(self.tab_limits, 'Limits')
+
+        self.tab_motion = self._setup_tab_motion()
+        self.tabs.addTab(self.tab_motion, 'Motion')
+
+        self.tab_res = self._setup_tab_res()
+        self.tabs.addTab(self.tab_res, 'Resolution')
+
+        self.tab_calib = self._setup_tab_calib()
+        self.tabs.addTab(self.tab_calib, 'Calibration')
+
+        self.tab_servo = self._setup_tab_servo()
+        self.tabs.addTab(self.tab_servo, 'Servo')
+
+        self.tab_misc = self._setup_tab_misc()
+        self.tabs.addTab(self.tab_misc, 'Miscellaneous')
+
+    def _setup_tab_limits(self):
+        wid = QWidget(self)
+        lay = QGridLayout(wid)
+
+        hi_lbl = QLabel('<h3>High Limit</h3>')
+        hi_u_sp = SiriusSpinbox(self, PV_SP.format('X'))
+        hi_u_rb = SiriusLabel(self, PV_RB.format('X'))
+        hi_d_sp = SiriusSpinbox(self, PV_SP.format('Y'))
+        hi_d_rb = SiriusLabel(self, PV_RB.format('X'))
+
+        lo_lbl = QLabel('<h3>Low Limit</h3>')
+        lo_u_sp = SiriusSpinbox(self, PV_SP.format('X'))
+        lo_u_rb = SiriusLabel(self, PV_RB.format('X'))
+        lo_d_sp = SiriusSpinbox(self, PV_SP.format('Y'))
+        lo_d_rb = SiriusLabel(self, PV_RB.format('X'))
+
+        qtal = Qt.AlignLeft
+        qtar = Qt.AlignRight
+        qtac = Qt.AlignCenter
+
+        lay.addWidget(QLabel('<h3>User</h3>'), 0, 1, 1, 2)
+        lay.addWidget(QLabel('<h3>Dial</h3>'), 0, 3, 1, 2)
+        lay.addWidget(hi_lbl, 1, 0, alignment=qtal)
+        lay.addWidget(hi_u_sp, 1, 1, alignment=qtar)
+        lay.addWidget(hi_u_rb, 1, 2, alignment=qtal)
+        lay.addWidget(hi_d_sp, 1, 3, alignment=qtar)
+        lay.addWidget(hi_d_rb, 1, 4, alignment=qtal)
+
+        lay.addWidget(lo_lbl, 2, 0, alignment=qtal)
+        lay.addWidget(lo_u_sp, 2, 1, alignment=qtar)
+        lay.addWidget(lo_u_rb, 2, 2, alignment=qtal)
+        lay.addWidget(lo_d_sp, 2, 3, alignment=qtar)
+        lay.addWidget(lo_d_rb, 2, 4, alignment=qtal)
+
+        _wid = QGroupBox('Limit-related fields')
+        _lay = QGridLayout(_wid)
+        _lay.addWidget(wid)
+        return _wid
+
+    def _setup_tab_motion(self):
+        wid = QWidget(self)
+        lay = QGridLayout(wid)
+
+        qtac = Qt.AlignCenter
+
+        lay.addWidget(QLabel('<h3>Normal</h3>'), 0, 1, 1, 1, alignment=qtac)
+        lay.addWidget(QLabel('<h3>Backlash</h3>'), 0, 2, 1, 1, alignment=qtac)
+
+        _props = [
+            ('Max Velocity (EGU/s)', PVTAT+'.VMAX', ''),
+            ('Velocity (EGU/s)', PVTAT+'.VELO', PVTAT+'.BVEL'),
+            ('Max Speed (RPS)', PVTAT+'.SMAX', ''),
+            ('Speed (RPS)', PVTAT+'.S', PVTAT+'.SBAK'),
+            ('Acceleration Time (s)', PVTAT+'.ACCL', PVTAT+'.BACC'),
+            ('Backlash Distance (EGU)', PVTAT+'.BDST', ''),
+            ('Move Fraction', PVTAT+'.FRAC', ''),
+        ]
+
+        ln = 1
+        for (prop_lbl, pv_sp, pv_rb) in _props:
+            _lbl = QLabel(f'<h3>{prop_lbl}</h3>')
+            _sp = SiriusSpinbox(self, pv_sp)
+            _rb = QLabel('N/A')
+            if pv_rb:
+                _rb = SiriusLabel(pv_rb)
+            lay.addWidget(_lbl, ln, 0, alignment=Qt.AlignLeft)
+            lay.addWidget(_sp, ln, 1, alignment=qtac)
+            lay.addWidget(_rb, ln, 2, alignment=qtac)
+            ln += 1
+
+        _wid = QGroupBox('Motion-related fields')
+        _lay = QGridLayout(_wid)
+        _lay.addWidget(wid)
+        return _wid
+
+    def _setup_tab_res(self):
+        wid = QWidget(self)
+        lay = QGridLayout(wid)
+
+        qtac = Qt.AlignCenter
+
+        _props = [
+            ('Encoder Step Size (EGU)', PVTAT+'.ERES'),
+            ('Readback Step Size (EGU)', PVTAT+'.RRES'),
+        ]
+
+        ln = 0
+        for (prop_lbl, pv_sp) in _props:
+            _lbl = QLabel(f'<h3>{prop_lbl}</h3>')
+            _sp = SiriusSpinbox(self, pv_sp)
+            lay.addWidget(_lbl, ln, 0, alignment=Qt.AlignLeft)
+            lay.addWidget(_sp, ln, 1, alignment=qtac)
+            ln += 1
+
+        _props = [
+            ('Use Encoder If Present', PVTAT+'.UEIP'),
+            ('Use RDBL Link If Present', PVTAT+'.URIP'),
+        ]
+
+        for (prop_lbl, pv_sp) in _props:
+            _lbl = QLabel(f'<h3>{prop_lbl}</h3>')
+            _sp = PyDMStateButton(self, pv_sp)
+            lay.addWidget(_lbl, ln, 0, alignment=Qt.AlignLeft)
+            lay.addWidget(_sp, ln, 1, alignment=qtac)
+            ln += 1
+
+        _wid = QGroupBox('Motor-resolution fields')
+        _lay = QGridLayout(_wid)
+        _lay.addWidget(wid)
+        return _wid
+
+    def _setup_tab_calib(self):
+        wid = QWidget(self)
+        lay = QVBoxLayout(wid)
+
+        _props = [
+            ('User Direction', PVTAT+'.DIR'),
+            ('User Offset (EGU)', PVTAT+'.OFF'),
+        ]
+
+        direc = QGroupBox('')
+        _lay = QGridLayout(direc)
+
+        ln = 0
+        _lbl = QLabel(f'<h3>{_props[0][0]}</h3>')
+        _sp = SiriusEnumComboBox(self, _props[0][1])
+        _lay.addWidget(_lbl, ln, 0, alignment=Qt.AlignLeft)
+        _lay.addWidget(_sp, ln, 1, alignment=Qt.AlignRight)
+
+        ln = 1
+        _lbl = QLabel(f'<h3>{_props[1][0]}</h3>')
+        _sp = SiriusSpinbox(self, _props[1][1])
+        _lay.addWidget(_lbl, ln, 0, alignment=Qt.AlignLeft)
+        _lay.addWidget(_sp, ln, 1, alignment=Qt.AlignRight)
+
+        lay.addWidget(direc)
+
+        setuse_switch = QGroupBox('')
+        _lay = QHBoxLayout(setuse_switch)
+        _lay.addWidget(QLabel('<h3>Set/Use Switch</h3>'))
+        _lay.addWidget(QLineEdit(parent=wid))
+        _lay.addWidget(QPushButton(parent=wid, text='SET'))
+
+        lay.addWidget(setuse_switch)
+
+        homing = QGroupBox('')
+        _lay = QHBoxLayout(homing)
+        _lay.addWidget(QLabel('<h3>Homing</h3>'), alignment=Qt.AlignLeft)
+        _lay.addWidget(
+            QPushButton(
+                parent=wid,
+                text=' Start Homing',
+                icon=qta.icon('fa5s.home')
+            ),
+            alignment=Qt.AlignRight
+        )
+
+        lay.addWidget(homing)
+
+        _wid = QGroupBox('Calibration-related fields')
+        _lay = QGridLayout(_wid)
+        _lay.addWidget(wid)
+        return _wid
+
+    def _setup_tab_servo(self):
+        wid = QWidget(self)
+        lay = QGridLayout(wid)
+
+        _props = [
+            ('Enable Control', PVTAT+'.CNEN'),
+        ]
+
+        ln = 0
+        for (prop_lbl, pv_sp) in _props:
+            _lbl = QLabel(f'<h3>{prop_lbl}</h3>')
+            _sp = PyDMStateButton(self, pv_sp)
+            lay.addWidget(_lbl, ln, 0, alignment=Qt.AlignLeft)
+            lay.addWidget(_sp, ln, 1, alignment=Qt.AlignRight)
+
+        _wid = QGroupBox('Servo fields')
+        _lay = QGridLayout(_wid)
+        _lay.addWidget(wid)
+        return _wid
+
+    def _setup_tab_misc(self):
+        wid = QWidget(self)
+        lay = QGridLayout(wid)
+
+        _wid = QGroupBox('Miscellaneous fields')
+        _lay = QGridLayout(_wid)
+        _lay.addWidget(wid)
+        return _wid
