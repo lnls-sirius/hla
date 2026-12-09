@@ -95,8 +95,8 @@ LABELS_CBX2 = {
     }
 }
 
-prc_prefix = "-rPrcOut"
-db_prefix = "dbAdsSta_strAdsA-"
+prc_prefix = "_rPrcOut"
+db_prefix = "dbAdsSta_strAdsA_"
 
 PVS_CBX2 = {
     "TU1.QN020": {
