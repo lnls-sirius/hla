@@ -5001,7 +5001,7 @@ SEC_2_CHANNELS = {
                     'Max': 'SI-03SP:RF-CryoMod-1:CavTopBotTempMaxDiff-Mon',
                     'Min': 'SI-03SP:RF-CryoMod-1:CavTopBotTempMinDiff-Mon'
                 },
-                'Interval A': 'SI-03SP:RF-CryoMod-1:CavTempRateTimeInterval-SP'
+                'Interval A': 'SI-03SP:RF-CryoMod-1:CavTempRateTimeInterval'
             },
             'B': {
                 'Temp': {
@@ -5026,7 +5026,7 @@ SEC_2_CHANNELS = {
                     'Max': 'SI-03SP:RF-CryoMod-2:CavTopBotTempMaxDiff-Mon',
                     'Min': 'SI-03SP:RF-CryoMod-2:CavTopBotTempMinDiff-Mon'
                 },
-                'Interval B': 'SI-03SP:RF-CryoMod-2:CavTempRateTimeInterval-SP'
+                'Interval B': 'SI-03SP:RF-CryoMod-2:CavTempRateTimeInterval'
             },
         },
         'ACPanel': {
@@ -5069,6 +5069,24 @@ SEC_2_CHANNELS = {
                     'P': 'RA-ToSIB0$(NB):RF-ACPanel:PwrP-Mon',
                     'Q': 'RA-ToSIB0$(NB):RF-ACPanel:PwrQ-Mon'
                 }
+            },
+        },
+        'CryoLoadLeveler': {
+            'A': {
+                'Auto Enable': 'SI-03SP:RF-CryoMod-1:CLLAutoEn',
+                'Total Power': 'SI-03SP:RF-CryoMod-1:CLLTotalPower',
+                'Deadband': 'SI-03SP:RF-CryoMod-1:CLLPowerDeadband',
+                'Heater Power SP': 'SI-03SP:RF-CryoMod-1:EB110_CLLInternalRefPower-SP',
+                'Heater Power Mon': 'SI-03SP:RF-CryoMod-1:EB110_CLLHeaterPower-Mon',
+                'Cavity Power': 'SI-03SP:RF-SRFCav-A:PwrW-Mon',
+            },
+            'B': {
+                'Auto Enable': 'SI-03SP:RF-CryoMod-2:CLLAutoEn',
+                'Total Power': 'SI-03SP:RF-CryoMod-2:CLLTotalPower',
+                'Deadband': 'SI-03SP:RF-CryoMod-2:CLLPowerDeadband',
+                'Heater Power SP': 'SI-03SP:RF-CryoMod-2:EB210_CLLInternalRefPower-SP',
+                'Heater Power Mon': 'SI-03SP:RF-CryoMod-2:EB210_CLLHeaterPower-Mon',
+                'Cavity Power': 'SI-03SP:RF-SRFCav-B:PwrW-Mon',
             },
         },
     },
