@@ -549,7 +549,8 @@ class TopUpSettingsDialog(SiriusDialog):
         groups = {
             'LI': ['LI'],
             'BO': ['BOPS', 'BORF'],
-            'TB PosAng': ['TBInjSept', 'BOInjKckr'],
+            'TB PosAng': ['TBInjSept'],
+            'BO Injection': ['BOInjKckr'],
             'BO Ejection': ['BOEjeKckr', 'TSEjeSeptF', 'TSEjeSeptG'],
             'TS PosAng': ['TSInjSeptG1', 'TSInjSeptG2', 'TSInjSeptF'],
             'SI Injection': ['SIInjDpKckr', 'SIInjNLKckr']
