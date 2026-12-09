@@ -11,3 +11,4 @@ from .rf_inputs import RFInputsDetails
 from .ssa_currents import SSACurrentsDetails
 from .tuning import TuningDetails
 from .temp_variations import TempVariationDetails
+from .cryo_load_leveler import CryoLoadLevelerDetails
