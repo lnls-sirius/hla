@@ -46,7 +46,6 @@ class TempVariationDetails(SiriusDialog):
 
         wid_temp_var = QWidget(self)
         wid_temp_var.setMinimumSize(1300, 500)
-        wid_temp_var.setMaximumSize(1300, 500)
         wid_temp_var.setLayout(
             self._TempMonLayout(self.syst_dict))
 
@@ -55,6 +54,8 @@ class TempVariationDetails(SiriusDialog):
 
     def _TempMonLayout(self, chs_dict):
         main_layout = QGridLayout()
+        main_layout.setAlignment(Qt.AlignTop)
+        main_layout.setSpacing(9)
 
         gbox_temp = QGroupBox('Temperature Variation')
         lay_var = QGridLayout()
@@ -149,7 +150,6 @@ class TempVariationDetails(SiriusDialog):
         lay_delta.addWidget(graph_delta, 0, 0)
 
         gbox_interval = QGroupBox('Interval Time Setpoint')
-        gbox_interval.setFixedSize(400, 70)
         lay_interval = QGridLayout()
         gbox_interval.setLayout(lay_interval)
 
@@ -158,9 +158,9 @@ class TempVariationDetails(SiriusDialog):
         interval_time_lbl = QLabel(f'<h4>{interval}</h4>',
                                    alignment=Qt.AlignCenter)
         interval_time_sp = SiriusLineEdit(self,
-                                       init_channel=self.prefix+chs_dict[interval])
+                                       init_channel=self.prefix+chs_dict[interval]+'-SP')
         interval_time_rb = SiriusLabel(self,
-                                       init_channel=self.prefix+chs_dict[interval])
+                                       init_channel=self.prefix+chs_dict[interval]+'-RB')
 
         lay_interval.addWidget(interval_time_lbl, 0, 0, alignment=Qt.AlignCenter)
         lay_interval.addWidget(interval_time_sp, 0, 1, alignment=Qt.AlignCenter)
