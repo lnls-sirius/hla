@@ -546,82 +546,71 @@ class TopUpSettingsDialog(SiriusDialog):
             '<h4>Top Up Standby and Warm Up Settings</h4>', self,
             alignment=Qt.AlignCenter)
 
-        pvname = self._inj_prefix.substitute(propty='TopUpLIWarmUpEnbl-Sel')
-        self._sb_tulienb = PyDMStateButton(self, pvname)
-        self._led_tulienb = SiriusLedState(
-            self, pvname.substitute(propty_suffix='Sts'))
+        groups = {
+            'LI': ['LI'],
+            'BO': ['BOPS', 'BORF'],
+            'TB PosAng': ['TBInjSept'],
+            'BO Injection': ['BOInjKckr'],
+            'BO Ejection': ['BOEjeKckr', 'TSEjeSeptF', 'TSEjeSeptG'],
+            'TS PosAng': ['TSInjSeptG1', 'TSInjSeptG2', 'TSInjSeptF'],
+            'SI Injection': ['SIInjDpKckr', 'SIInjNLKckr']
+        }
 
-        pvname = self._inj_prefix.substitute(propty='TopUpLIWarmUpTime-SP')
-        self._sb_tulitim = SiriusSpinbox(self, pvname)
-        self._lb_tulitim = SiriusLabel(
-            self, pvname.substitute(propty_suffix='RB'), keep_unit=True)
-        self._lb_tulitim.showUnits = True
+        lay = QVBoxLayout(self)
+        lay_title = QGridLayout()
+        lay_title.addWidget(title, 0, 0, 1, 5)
+        lay.addLayout(lay_title)
+        lay_info = QGridLayout()
+        lay_info.addWidget(QLabel('Enable State'), 0, 1, 1, 2)
+        lay_info.addWidget(QLabel('Warm Up Time'), 0, 3, 1, 2)
+        lay.addLayout(lay_info)
 
-        pvname = self._inj_prefix.substitute(propty='TopUpBOPSStandbyEnbl-Sel')
-        self._sb_tubopsenb = PyDMStateButton(self, pvname)
-        self._led_tubopsenb = SiriusLedState(
-            self, pvname.substitute(propty_suffix='Sts'))
+        nicknames = list(InjCtrlConst.TOPUP_STANDBY_PUNICKNAMES.copy())
+        nicknames += ['LI', 'BOPS', 'BORF']
+        names = list(InjCtrlConst.TOPUP_STANDBY_PUNAMES.copy())
+        names += ['LI PU/RF Warm Up', 'Booster PS', 'Booster RF']
+        layouts = [lay_info, ]
+        labels = []
+        for group in groups:
+            grp = QGroupBox(group)
+            _lay = QGridLayout(grp)
+            for i, nick in enumerate(groups[group]):
+                pvname = self._inj_prefix.substitute(
+                    propty=f'TopUp{nick}StandbyEnbl-Sel'
+                )
+                if nick == 'LI':
+                    pvname = pvname.replace('Standby', 'WarmUp')
+                sbt_wrm = PyDMStateButton(self, pvname)
+                led_wrm = SiriusLedState(
+                    self, pvname.substitute(propty_suffix='Sts')
+                )
 
-        pvname = self._inj_prefix.substitute(propty='TopUpBOPSWarmUpTime-SP')
-        self._sb_tubopstim = SiriusSpinbox(self, pvname)
-        self._lb_tubopstim = SiriusLabel(
-            self, pvname.substitute(propty_suffix='RB'), keep_unit=True)
-        self._lb_tubopstim.showUnits = True
+                pvname = self._inj_prefix.substitute(
+                    propty=f'TopUp{nick}WarmUpTime-SP'
+                )
+                spbx_tim = SiriusSpinbox(self, pvname)
+                lbl_tim = SiriusLabel(
+                    self, pvname.substitute(propty_suffix='RB'), keep_unit=True
+                )
+                lbl_tim.showUnits = True
 
-        pvname = self._inj_prefix.substitute(propty='TopUpBORFStandbyEnbl-Sel')
-        self._sb_tuborfenb = PyDMStateButton(self, pvname)
-        self._led_tuborfenb = SiriusLedState(
-            self, pvname.substitute(propty_suffix='Sts'))
+                name = nick
+                if nick in nicknames:
+                    idx = nicknames.index(nick)
+                    name = names[idx]
+                label = QLabel(name)
+                labels.append(label)
+                _lay.addWidget(label, i, 0)
+                _lay.addWidget(sbt_wrm, i, 1)
+                _lay.addWidget(led_wrm, i, 2)
+                _lay.addWidget(spbx_tim, i, 3)
+                _lay.addWidget(lbl_tim, i, 4)
+            layouts.append(_lay)
+            lay.addWidget(grp)
 
-        pvname = self._inj_prefix.substitute(propty='TopUpBORFWarmUpTime-SP')
-        self._sb_tuborftim = SiriusSpinbox(self, pvname)
-        self._lb_tuborftim = SiriusLabel(
-            self, pvname.substitute(propty_suffix='RB'), keep_unit=True)
-        self._lb_tuborftim.showUnits = True
-
-        lay = QGridLayout(self)
-        lay.addWidget(title, 0, 0, 1, 5)
-        lay.addWidget(QLabel('Enable State'), 1, 1, 1, 2)
-        lay.addWidget(QLabel('Warm Up Time'), 1, 3, 1, 2)
-        lay.addWidget(QLabel('LI PU/RF Warm Up'), 2, 0)
-        lay.addWidget(self._sb_tulienb, 2, 1)
-        lay.addWidget(self._led_tulienb, 2, 2)
-        lay.addWidget(self._sb_tulitim, 2, 3)
-        lay.addWidget(self._lb_tulitim, 2, 4)
-        lay.addWidget(QLabel('BO PS Standby'), 3, 0)
-        lay.addWidget(self._sb_tubopsenb, 3, 1)
-        lay.addWidget(self._led_tubopsenb, 3, 2)
-        lay.addWidget(self._sb_tubopstim, 3, 3)
-        lay.addWidget(self._lb_tubopstim, 3, 4)
-        lay.addWidget(QLabel('BO RF Standby'), 4, 0)
-        lay.addWidget(self._sb_tuborfenb, 4, 1)
-        lay.addWidget(self._led_tuborfenb, 4, 2)
-        lay.addWidget(self._sb_tuborftim, 4, 3)
-        lay.addWidget(self._lb_tuborftim, 4, 4)
-
-        row = 5
-        for idx, nick in enumerate(InjCtrlConst.TOPUP_STANDBY_PUNICKNAMES):
-            propty = f'TopUp{nick}StandbyEnbl-Sel'
-            pvname = self._inj_prefix.substitute(propty=propty)
-            sb_tupuenb = PyDMStateButton(self, pvname)
-            led_tupuenb = SiriusLedState(
-                self, pvname.substitute(propty_suffix='Sts'))
-
-            propty = f'TopUp{nick}WarmUpTime-SP'
-            pvname = self._inj_prefix.substitute(propty=propty)
-            sb_tuputim = SiriusSpinbox(self, pvname)
-            lb_tuputim = SiriusLabel(
-                self, pvname.substitute(propty_suffix='RB'), keep_unit=True)
-            lb_tuputim.showUnits = True
-
-            name = InjCtrlConst.TOPUP_STANDBY_PUNAMES[idx]
-            lay.addWidget(QLabel(f'{name} Standby'), row, 0)
-            lay.addWidget(sb_tupuenb, row, 1)
-            lay.addWidget(led_tupuenb, row, 2)
-            lay.addWidget(sb_tuputim, row, 3)
-            lay.addWidget(lb_tuputim, row, 4)
-
-            row += 1
+        min_width = max(label.sizeHint().width() for label in labels) * 1.15
+        for _lay in layouts:
+            _lay.setColumnMinimumWidth(0, min_width)
 
         self.setStyleSheet('QLabel{qproperty-alignment: AlignCenter;}')
 
