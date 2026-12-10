@@ -29,7 +29,7 @@ class BLTATMirror(QWidget):
         """."""
         super().__init__(parent=parent)
         self.device = mirror
-        self.mirror = Mirror(mirror)
+        self.mirror = Mirror(self.device)
         self.setWindowTitle('TATU Mirror Control')
         self.setObjectName('IDApp')
 
