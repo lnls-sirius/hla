@@ -248,8 +248,7 @@ class BLTATMirror(QWidget):
 
         ln = 0
         for direction in DIRECTIONS.values():
-            lbl = QLabel('<h3>Status:</h3>')
-            info = QLabel(f'<h3>({direction["Description"]})</h3>')
+            lbl = QLabel(f'<h3>({direction["Description"]})</h3>')
             limits = direction.get('Limits', dict())
             ch2val = dict()
             for _, pv in limits.items():
@@ -271,9 +270,8 @@ class BLTATMirror(QWidget):
                 ln, 0, alignment=Qt.AlignRight
             )
             lay.addWidget(btn, ln, 1, alignment=Qt.AlignLeft)
-            lay.addWidget(lbl, ln, 2, alignment=Qt.AlignRight)
             lay.addWidget(led, ln, 3, alignment=Qt.AlignCenter)
-            lay.addWidget(info, ln, 4, alignment=Qt.AlignLeft)
+            lay.addWidget(lbl, ln, 4, alignment=Qt.AlignLeft)
             ln += 1
 
         return grp
@@ -283,7 +281,6 @@ class BLTATMirror(QWidget):
         lay = QHBoxLayout(grp)
 
         qtac = Qt.AlignCenter
-        qtal = Qt.AlignLeft
 
         pos = QGroupBox('Position', grp)
         _lay = QGridLayout(pos)
