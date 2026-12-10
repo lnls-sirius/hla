@@ -113,9 +113,9 @@ class BLTATMirror(QWidget):
         stop.setText(" STOP")
         stop.setIcon(qta.icon('fa5.stop-circle'))
 
-        _lay.addWidget(sp, 1, 0)
-        _lay.addWidget(rb, 1, 1)
-        _lay.addWidget(stop, 2, 0, 1, 2)
+        _lay.addWidget(sp, 1, 0, alignment=qtac)
+        _lay.addWidget(rb, 1, 1, alignment=qtac)
+        _lay.addWidget(stop, 2, 0, 1, 2, alignment=qtac)
 
         lay.addWidget(pos)
 
