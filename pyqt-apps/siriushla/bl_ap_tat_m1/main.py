@@ -33,8 +33,8 @@ class BLTATMirror(QWidget):
         self.setWindowTitle('TATU Mirror Control')
         self.setObjectName('IDApp')
 
-        self.setMaximumSize(750, 400)
-        self.setMinimumSize(750, 400)
+        self.setMaximumSize(640, 340)
+        self.setMinimumSize(640, 340)
 
         self._setupUi()
 
@@ -53,12 +53,11 @@ class BLTATMirror(QWidget):
         main_lay.addWidget(self._setupMotorCtrl())
 
     def _setupMirrorCtrl(self):
-        grp = QGroupBox('Mirror Control')
+        grp = QGroupBox('Mirror State')
         lay = QGridLayout(grp)
 
         ln = 0
         for direction in DIRECTIONS.values():
-            lbl = QLabel(f'<h3>({direction["Description"]})</h3>')
             limits = direction.get('Limits', dict())
             ch2val = dict()
             for _, pv in limits.items():
@@ -68,9 +67,10 @@ class BLTATMirror(QWidget):
             led.setOffColor(SiriusLedState.DarkGreen)
 
             btn = SiriusPushButton(self, self.mirror)
-            to_val = direction['Value']
-            btn.pressValue = to_val
+            btn.pressValue = direction['Value']
             btn.setIcon(qta.icon(direction['Icon']))
+            btn.setText(f' Move {direction["Name"]}')
+            btn.setStyleSheet('font-weight: bold;')
             btn.setIconSize(QSize(30, 30))
             btn.setMaximumSize(180, 40)
             btn.setMinimumSize(180, 40)
@@ -82,13 +82,12 @@ class BLTATMirror(QWidget):
                 "Dark Green Led -> Motor out of desired position"
             )
 
-            lay.addWidget(
-                QLabel(f'<h3>Move {direction["Name"]} ({to_val} mm)</h3>'),
-                ln, 0, alignment=Qt.AlignRight
-            )
-            lay.addWidget(btn, ln, 1, alignment=Qt.AlignCenter)
-            lay.addWidget(led, ln, 3, alignment=Qt.AlignCenter)
-            lay.addWidget(lbl, ln, 4, alignment=Qt.AlignLeft)
+            lbl = QLabel(f'<h3>({direction["Description"]})</h3>')
+            lay.addWidget(btn, 0, ln, alignment=Qt.AlignCenter)
+            _lay = QHBoxLayout()
+            _lay.addWidget(led)
+            _lay.addWidget(lbl)
+            lay.addLayout(_lay, 1, ln, alignment=Qt.AlignCenter)
             ln += 1
 
         return grp
@@ -108,10 +107,12 @@ class BLTATMirror(QWidget):
         sp.setToolTip("Mirror motor position setpoint")
 
         rb = SiriusLabel(self, self.mirror.rbv)
+        rb.showUnits = True
         stop = SiriusPushButton(self, self.mirror.stop)
         stop.pressValue = 1
         stop.setText(" STOP")
         stop.setIcon(qta.icon('fa5.stop-circle'))
+        stop.setStyleSheet('font-weight: bold;')
 
         _lay.addWidget(sp, 1, 0, alignment=qtac)
         _lay.addWidget(rb, 1, 1, alignment=qtac)
@@ -122,13 +123,9 @@ class BLTATMirror(QWidget):
         servo = QGroupBox('Servo', grp)
         _sp = PyDMStateButton(self, self.mirror.enbl)
         _sp.setToolTip('Mirror motor enable/disable control')
-        _rb = SiriusLedState(self, self.mirror.enbl)
-        _rb.setToolTip('Mirror motor enabled status')
         _lay = QGridLayout(servo)
-        _lay.addWidget(QLabel('<h3>Enable Control</h3>'), 0, 0, alignment=qtac)
-        _lay.addWidget(QLabel('<h3>Status</h3>'), 0, 1, alignment=qtac)
-        _lay.addWidget(_sp, 1, 0)
-        _lay.addWidget(_rb, 1, 1)
+        _lay.addWidget(QLabel('<h3>Enable Control</h3>'), 0, 0)
+        _lay.addWidget(_sp, 0, 1)
 
         lay.addWidget(servo)
 
