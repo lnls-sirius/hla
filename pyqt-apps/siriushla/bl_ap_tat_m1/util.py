@@ -6,6 +6,7 @@ class Mirror:
         self.enbl = f"{pv}.CNEN"
         self.stop = f"{pv}.STOP"
 
+
 DIRECTIONS = {
     "Up": {
         "Name": "Upward",
@@ -13,7 +14,8 @@ DIRECTIONS = {
         "Icon": "fa.arrow-circle-o-up",
         "Limits": {
             "Upward-1": "TAT:F:EPS01:MR1LS1"
-        }
+        },
+        "Description": "Maintenance",
     },
     "Down": {
         "Name": "Downward",
@@ -22,6 +24,7 @@ DIRECTIONS = {
         "Limits": {
             "Downward-1": "TAT:F:EPS01:MR1IND1",
             "Downward-2": "TAT:F:EPS01:MR1IND2"
-        }
+        },
+        "Description": "Users Shift",
     }
 }
