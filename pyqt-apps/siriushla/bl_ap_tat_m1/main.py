@@ -30,12 +30,6 @@ from ..widgets import (
 )
 from .util import DIRECTIONS, Mirror
 
-PV = SiriusPVName('SI-Glob:AP-TuneCorr:RefTune{}')
-PV_SP = PV.substitute(propty_suffix='SP')
-PV_RB = PV.substitute(propty_suffix='RB')
-
-PVTAT = 'TAT:A:PP01:A'
-
 
 class _BLTATMirror(QWidget):
     """TATU Mirror Control Window."""
@@ -220,10 +214,11 @@ class BLTATMirror(QWidget):
         """."""
         super().__init__(parent=parent)
         self.device = mirror
+        self.mirror = Mirror(mirror)
         self.setWindowTitle('TATU Mirror Control')
         self.setObjectName('IDApp')
 
-        self.setMaximumSize(640, 340)
+        self.setMaximumSize(700, 400)
         self.setMinimumSize(700, 400)
 
         self._setupUi()
@@ -257,7 +252,7 @@ class BLTATMirror(QWidget):
             led = PyDMLedMultiChannel(self, channels2values=ch2val)
             led.setOffColor(SiriusLedState.DarkGreen)
 
-            btn = SiriusPushButton(self, PVTAT)
+            btn = SiriusPushButton(self, self.mirror)
             to_val = direction['Value']
             btn.pressValue = to_val
             btn.setIcon(qta.icon(direction['Icon']))
@@ -287,9 +282,9 @@ class BLTATMirror(QWidget):
         _lay.addWidget(QLabel('<h3>SP</h3>'), 0, 0, alignment=qtac)
         _lay.addWidget(QLabel('<h3>Mon</h3>'), 0, 1, alignment=qtac)
 
-        sp = SiriusSpinbox(self, PVTAT)
-        rb = SiriusLabel(self, PVTAT+'.RBV')
-        stop = SiriusPushButton(self, PVTAT+'.STOP')
+        sp = SiriusSpinbox(self, self.mirror.set)
+        rb = SiriusLabel(self, self.mirror.rbv)
+        stop = SiriusPushButton(self, self.mirror.stop)
         stop.pressValue = 1
         stop.setText(" STOP")
         stop.setIcon(qta.icon('fa5.stop-circle'))
@@ -301,8 +296,8 @@ class BLTATMirror(QWidget):
         lay.addWidget(pos)
 
         servo = QGroupBox('Servo', grp)
-        _sp = PyDMStateButton(self, PVTAT+'.CNEN')
-        _rb = SiriusLedState(self, PVTAT+'.CNEN')
+        _sp = PyDMStateButton(self, self.mirror.enbl)
+        _rb = SiriusLedState(self, self.mirror.enbl)
         _lay = QGridLayout(servo)
         _lay.addWidget(QLabel('<h3>Enable Control</h3>'), 0, 0, alignment=qtac)
         _lay.addWidget(QLabel('<h3>Status</h3>'), 0, 1, alignment=qtac)
