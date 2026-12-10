@@ -33,8 +33,8 @@ class BLTATMirror(QWidget):
         self.setWindowTitle('TATU Mirror Control')
         self.setObjectName('IDApp')
 
-        self.setMaximumSize(640, 340)
-        self.setMinimumSize(640, 340)
+        self.setMaximumSize(700, 400)
+        self.setMinimumSize(700, 400)
 
         self._setupUi()
 
@@ -72,8 +72,8 @@ class BLTATMirror(QWidget):
             btn.setText(f' Move {direction["Name"]}')
             btn.setStyleSheet('font-weight: bold;')
             btn.setIconSize(QSize(30, 30))
-            btn.setMaximumSize(180, 40)
-            btn.setMinimumSize(180, 40)
+            btn.setMaximumSize(220, 45)
+            btn.setMinimumSize(220, 45)
 
             btn.setToolTip(
                 f"{direction['Name']} mirror motor position"
@@ -100,13 +100,14 @@ class BLTATMirror(QWidget):
 
         pos = QGroupBox('Position', grp)
         _lay = QGridLayout(pos)
+        _lay.setContentsMargins(8, 8, 8, 8)
         _lay.addWidget(QLabel('<h3>SP</h3>'), 0, 0, alignment=qtac)
         _lay.addWidget(QLabel('<h3>Mon</h3>'), 0, 1, alignment=qtac)
 
         sp = SiriusSpinbox(self, self.mirror.set)
         sp.setToolTip("Mirror motor position setpoint")
 
-        rb = SiriusLabel(self, self.mirror.rbv)
+        rb = SiriusLabel(self, self.mirror.rbv, keep_unit=True)
         rb.showUnits = True
         stop = SiriusPushButton(self, self.mirror.stop)
         stop.pressValue = 1
