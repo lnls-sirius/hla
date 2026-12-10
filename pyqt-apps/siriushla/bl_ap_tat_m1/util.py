@@ -1,10 +1,20 @@
+"""."""
+
 
 class Mirror:
+    """."""
+
     def __init__(self, pv):
+        """."""
+        self._pv = "" + str(pv)
         self.set = pv
         self.rbv = f"{pv}.RBV"
         self.enbl = f"{pv}.CNEN"
         self.stop = f"{pv}.STOP"
+
+    def __repr__(self):
+        """."""
+        return self._pv
 
 
 DIRECTIONS = {

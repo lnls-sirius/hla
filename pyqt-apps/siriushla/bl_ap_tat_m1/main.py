@@ -33,8 +33,8 @@ class BLTATMirror(QWidget):
         self.setWindowTitle('TATU Mirror Control')
         self.setObjectName('IDApp')
 
-        self.setMaximumSize(700, 400)
-        self.setMinimumSize(700, 400)
+        self.setMaximumSize(750, 400)
+        self.setMinimumSize(750, 400)
 
         self._setupUi()
 
@@ -71,9 +71,9 @@ class BLTATMirror(QWidget):
             to_val = direction['Value']
             btn.pressValue = to_val
             btn.setIcon(qta.icon(direction['Icon']))
-            btn.setIconSize(QSize(24, 24))
-            btn.setMaximumSize(100, 30)
-            btn.setMinimumSize(100, 30)
+            btn.setIconSize(QSize(30, 30))
+            btn.setMaximumSize(180, 40)
+            btn.setMinimumSize(180, 40)
 
             btn.setToolTip(
                 f"{direction['Name']} mirror motor position"
@@ -86,7 +86,7 @@ class BLTATMirror(QWidget):
                 QLabel(f'<h3>Move {direction["Name"]} ({to_val} mm)</h3>'),
                 ln, 0, alignment=Qt.AlignRight
             )
-            lay.addWidget(btn, ln, 1, alignment=Qt.AlignLeft)
+            lay.addWidget(btn, ln, 1, alignment=Qt.AlignCenter)
             lay.addWidget(led, ln, 3, alignment=Qt.AlignCenter)
             lay.addWidget(lbl, ln, 4, alignment=Qt.AlignLeft)
             ln += 1
