@@ -1,21 +1,51 @@
 """BPM Interlock Buttons."""
 
 import time as _time
+from copy import deepcopy
+
 import numpy as _np
-
-from qtpy.QtCore import Qt, Signal, Slot, QSize
-from qtpy.QtWidgets import QPushButton, QComboBox, QSizePolicy as QSzPlcy, \
-    QWidget, QHBoxLayout, QCheckBox, QLabel, QGridLayout, QSpinBox, QGroupBox,\
-    QDoubleSpinBox, QDialog, QVBoxLayout, QScrollArea
-
+import qtawesome as qta
 from pydm.widgets.base import PyDMWidget
+from qtpy.QtCore import QSize, Qt, QTimer, Signal, Slot
+from qtpy.QtWidgets import (
+    QAbstractItemView,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDoubleSpinBox,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy as QSzPlcy,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+from siriuspy.devices import HLOrbitInterlock
+from siriuspy.clientconfigdb import ConfigDBClient
 
-from ..widgets import SiriusLedState, QLed, SelectionMatrixWidget, \
-    SiriusConnectionSignal, SiriusLabel
-from ..widgets.dialog import ReportDialog, ProgressDialog
-from ..common.epics.task import EpicsConnector, EpicsSetter, \
-    EpicsChecker, EpicsWait
 from ..as_ap_configdb import LoadConfigDialog
+from ..common.epics.task import (
+    EpicsChecker,
+    EpicsConnector,
+    EpicsSetter,
+    EpicsWait,
+)
+from ..widgets import (
+    QLed,
+    SelectionMatrixWidget,
+    SiriusConnectionSignal,
+    SiriusLabel,
+    SiriusLedState,
+)
+from ..widgets.dialog import ProgressDialog, ReportDialog
 from .base import BaseObject
 
 
@@ -399,6 +429,292 @@ class BPMIntlkLimSPWidget(BaseObject, QWidget):
             self._items_success.append((item, True))
         else:
             self._items_fail.append(item)
+
+
+class BPMIntlkLimitsWidget(BaseObject, QWidget):
+    """BPM Orbit Interlock Limit Setpoint Widget."""
+
+    def __init__(self, parent=None, prefix=''):
+        """Init."""
+        BaseObject.__init__(self, prefix)
+        QWidget.__init__(self, parent)
+
+        self._reforb = 'bba_orb'
+
+        # initialize super
+        self.setObjectName('SIApp')
+
+        self.device = HLOrbitInterlock()
+        self.device.wait_for_connection(timeout=5.0)  # s
+        if not self.device.connected:
+            QMessageBox.warning(
+                parent,
+                'Connection Error',
+                'Could not connect to HLOrbitInterlock device.'
+            )
+            QTimer.singleShot(0, self._self_destruct)
+            return
+
+        self._setupui()
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def _setupui(self):
+        self.lay = QVBoxLayout(self)
+        title = QLabel(
+            'BPM Orbit Interlock - Limits Setup',
+            parent=self,
+            alignment=Qt.AlignCenter
+        )
+        title.setStyleSheet("font-weight: bold;")
+
+        self.lay.addWidget(title)
+        body = QWidget(self)
+        lay = QGridLayout(body)
+
+        tablegp = QGroupBox('Limits Table', parent=self)
+        _lay = QHBoxLayout(tablegp)
+        self.limits_table = _LimitsTableWidget(
+            self.device.get_standard_interlock_limits_definitions(),
+            parent=self,
+        )
+        _lay.addWidget(self.limits_table, alignment=Qt.AlignCenter)
+        lay.addWidget(tablegp, 0, 0, 1, 2)
+
+        ctrlgp = self._setup_control_wid()
+        lay.addWidget(ctrlgp)
+
+        self.lay.addWidget(body)
+
+    def _setup_control_wid(self):
+        wid = QGroupBox('Limits Control', self)
+        lay = QHBoxLayout(wid)
+
+        reforbgp = QGroupBox('', self)
+        _lay = QHBoxLayout(reforbgp)
+        _lay.addWidget(QLabel('Select Ref. Orb.:'))
+        self.reforbcb = RefOrbComboBox(self)
+        self.reforbcb.setCurrentText(self._reforb)
+        self.reforbcb.refOrbChanged.connect(self._update_reforb)
+        _lay.addWidget(self.reforbcb)
+
+        lay.addWidget(reforbgp)
+
+        applygp = QGroupBox('', self)
+        _lay = QHBoxLayout(applygp)
+        btn_apply = QPushButton(self)
+        btn_apply.setText(' Apply Limits')
+        btn_apply.setIcon(qta.icon('fa5s.hammer'))
+        btn_apply.clicked.connect(self._apply_limits)
+        _lay.addWidget(btn_apply)
+
+        lay.addWidget(applygp)
+
+        return wid
+
+    def _update_reforb(self, value):
+        self._reforb = str(value)
+        print(value)
+
+    def _apply_limits(self):
+        hlorbintlk = self.device
+
+        refx = _np.zeros(160, dtype=float)
+        refy = refx.copy()
+
+        clt = ConfigDBClient(config_type='si_orbit')
+        conf = self._reforb
+        if conf.lower() != 'zero':
+            reforb = clt.get_config_value(conf)
+            refx, refy = reforb['x'], reforb['y']
+
+        limits = self.limits_table.get_data()
+
+        print(f'Ref. Orb.: {conf}\nLimits:')
+        for k, v in limits.items():
+            print(f'    {k} -> {v}')
+        # hlorbintlk.set_interlock_limits(
+        #     refx=refx,
+        #     refy=refy,
+        #     limits=limits,
+        # )
+
+
+class _LimitsTableWidget(QWidget):
+    """Tabela editável para dicionário de limites de órbita por setor/BPM."""
+
+    COLS = ['Sector/BPM', 'Pos X', 'Pos Y', 'Ang X', 'Ang Y']
+    KEYS = ['psx', 'psy', 'agx', 'agy']
+    DEF_LIM = 1200
+    MAX_LIM = 10_000
+    MIN_LIM = 0.0
+    SECTORS = tuple(
+        f'{i:02d}' + (
+            "SB" if i % 2 == 0 else
+            "SA" if i % 4 == 1 else
+            "SP"
+        )
+        for i in range(1, 20 + 1)
+    )
+
+    def __init__(self, initial_data=None, parent=None):
+        super().__init__(parent)
+        print(self.SECTORS)
+        self._setupui()
+        self._default_data = None
+        if initial_data:
+            self._default_data = deepcopy(initial_data)
+            self.set_data(initial_data)
+        self._sync_combobox()
+        self.setMinimumSize(600, 400)
+        self.setMaximumSize(600, 400)
+
+    def _setupui(self):
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+
+        self.table = QTableWidget(0, len(self.COLS), self)
+        self.table.setHorizontalHeaderLabels(self.COLS)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
+
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.Stretch)
+
+        btn_lay = QHBoxLayout()
+
+        self.cb_sector = QComboBox(self)
+        self.cb_sector.setMinimumWidth(90)
+
+        self.btn_add = QPushButton('+ Add', self)
+        self.btn_del = QPushButton('- Remove Selected', self)
+        self.btn_rst = QPushButton('Restore defaults', self)
+
+        self.btn_add.clicked.connect(self._on_add_clicked)
+        self.btn_del.clicked.connect(self.remove_selected_rows)
+        self.btn_rst.clicked.connect(self.restore_defaults)
+
+        for btn in (self.btn_add, self.btn_del, self.btn_rst):
+            btn.setAutoDefault(False)
+            btn.setDefault(False)
+
+        add_wid = QGroupBox()
+        _lay = QHBoxLayout(add_wid)
+        _lay.addWidget(self.btn_add)
+        _lay.addWidget(QLabel('sector:'))
+        _lay.addWidget(self.cb_sector)
+
+        btn_lay.addWidget(add_wid)
+        btn_lay.addStretch()
+        btn_lay.addWidget(self.btn_del)
+        btn_lay.addWidget(self.btn_rst)
+
+        lay.addWidget(self.table)
+        lay.addLayout(btn_lay)
+
+    def _get_used_keys(self):
+        """."""
+        used = set()
+        for row in range(self.table.rowCount()):
+            item = self.table.item(row, 0)
+            if item:
+                used.add(item.text().strip())
+        return used
+
+    def _sync_combobox(self):
+        """."""
+        used = self._get_used_keys()
+        available = [sec for sec in self.SECTORS if sec not in used]
+
+        self.cb_sector.clear()
+        self.cb_sector.addItems(available)
+
+        has_available = len(available) > 0
+        self.cb_sector.setEnabled(has_available)
+        self.btn_add.setEnabled(has_available)
+
+    def _create_spinbox(self, value=DEF_LIM):
+        """Cria um spinbox numérico para as células de Pos/Ang."""
+        sb = QSpinBox(self)  # (int ?)
+        sb.setRange(self.MIN_LIM, self.MAX_LIM)
+        sb.setSingleStep(50)
+        sb.setValue(int(value))
+        sb.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        sb.setFocusPolicy(Qt.ClickFocus)
+        sb.wheelEvent = lambda event: event.ignore()
+        return sb
+
+    def _on_add_clicked(self):
+        """Pega a chave selecionada no ComboBox e adiciona na tabela."""
+        key = self.cb_sector.currentText()
+        if key:
+            self.add_row(key_name=key)
+
+    def add_row(self, key_name='', values=None):
+        """Adiciona uma nova linha ao final da tabela."""
+        if key_name not in self.SECTORS:
+            return
+
+        if key_name in self._get_used_keys():
+            return
+
+        if values is None:
+            values = {key: self.DEF_LIM for key in self.KEYS}
+
+        row = self.table.rowCount()
+        self.table.insertRow(row)
+
+        key_item = QTableWidgetItem(str(key_name))
+        key_item.setTextAlignment(Qt.AlignCenter)
+        key_item.setFlags(key_item.flags() & ~Qt.ItemIsEditable)
+        self.table.setItem(row, 0, key_item)
+
+        for col_idx, dict_key in enumerate(self.KEYS, start=1):
+            val = values.get(dict_key, 0.0)
+            self.table.setCellWidget(row, col_idx, self._create_spinbox(val))
+
+        self._sync_combobox()
+
+    def remove_selected_rows(self):
+        """."""
+        selected_rows = sorted(
+            {idx.row() for idx in self.table.selectedIndexes()},
+            reverse=True
+        )
+        if not selected_rows:
+            return
+        for row in selected_rows:
+            self.table.removeRow(row)
+
+        self._sync_combobox()
+
+    def restore_defaults(self):
+        self.set_data(self._default_data)
+
+    def set_data(self, data_dict):
+        """."""
+        self.table.setRowCount(0)
+        if not data_dict:
+            return
+        ordered_keys = sorted(
+            data_dict.keys(),
+            key=lambda k: self.SECTORS.index(k) if k in self.SECTORS else 999
+        )
+        for key in ordered_keys:
+            self.add_row(key, data_dict[key])
+        self._sync_combobox()
+
+    def get_data(self):
+        """."""
+        result = {}
+        for row in range(self.table.rowCount()):
+            key = self.table.item(row, 0).text().strip()
+            row_vals = {}
+            for col_idx, dict_key in enumerate(self.KEYS, start=1):
+                spinbox = self.table.cellWidget(row, col_idx)
+                row_vals[dict_key] = spinbox.value()
+            result[key] = row_vals
+        print(result)
+        return result
 
 
 class MonitoredDevicesDialog(BaseObject, QDialog):
