@@ -260,6 +260,13 @@ class BLTATMirror(QWidget):
             btn.setMaximumSize(100, 30)
             btn.setMinimumSize(100, 30)
 
+            btn.setToolTip(
+                f"{direction['Name']} mirror motor position"
+                f", sending to {direction['Value']} mm\n"
+                "Light Green Led -> Motor sensor activated\n"
+                "Dark Green Led -> Motor out of desired position"
+            )
+
             lay.addWidget(
                 QLabel(f'<h3>Move {direction["Name"]} ({to_val} mm)</h3>'),
                 ln, 0, alignment=Qt.AlignRight
@@ -283,6 +290,8 @@ class BLTATMirror(QWidget):
         _lay.addWidget(QLabel('<h3>Mon</h3>'), 0, 1, alignment=qtac)
 
         sp = SiriusSpinbox(self, self.mirror.set)
+        sp.setToolTip("Mirror motor position setpoint")
+
         rb = SiriusLabel(self, self.mirror.rbv)
         stop = SiriusPushButton(self, self.mirror.stop)
         stop.pressValue = 1
@@ -297,7 +306,9 @@ class BLTATMirror(QWidget):
 
         servo = QGroupBox('Servo', grp)
         _sp = PyDMStateButton(self, self.mirror.enbl)
+        _sp.setToolTip('Mirror motor enable/disable control')
         _rb = SiriusLedState(self, self.mirror.enbl)
+        _rb.setToolTip('Mirror motor enabled status')
         _lay = QGridLayout(servo)
         _lay.addWidget(QLabel('<h3>Enable Control</h3>'), 0, 0, alignment=qtac)
         _lay.addWidget(QLabel('<h3>Status</h3>'), 0, 1, alignment=qtac)
