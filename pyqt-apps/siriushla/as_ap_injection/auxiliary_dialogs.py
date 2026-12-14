@@ -14,6 +14,7 @@ from pyqtgraph import (
     InfiniteLine as _InfLine,
     mkPen as _Pen,
     PlotDataItem as _PlotDataItem,
+    LegendItem as _LegendItem
 )
 
 from pydm.widgets import PyDMPushButton
@@ -462,8 +463,7 @@ class BiasFBDetailDialog(SiriusDialog):
         self.graph_pred.autoRangeY = True
         self.graph_pred.showXGrid = True
         self.graph_pred.showYGrid = True
-        self.graph_pred.showLegend = True
-        self.graph_pred.legend.setOffset((1, 1))
+
         self.graph_pred.title = 'Model prediction: Bias Voltage X Inj.Current'
         self.graph_pred.setLabel('bottom', text='Bias voltage [V]')
         self.graph_pred.setLabel(
@@ -494,6 +494,39 @@ class BiasFBDetailDialog(SiriusDialog):
         self._chn_ideal_injcurr.new_value_signal[float].connect(
             self._update_ideal_injcurr
         )
+
+        # legend (outside, bottom, center)
+        self.graph_pred.showLegend = False
+
+        legend = _LegendItem(
+            offset=None,
+            verSpacing=-5
+        )
+
+        _curves = self.graph_pred.getPlotItem().listDataItems()
+        for cidx in [0, 3, 4, 5]:
+            legend.addItem(_curves[cidx], _curves[cidx].name())
+        legend.addItem(
+            _PlotDataItem(pen=self._curve_ideal_injcurr.pen),
+            _ideal_injcurr_name
+        )
+
+        for i, (mk, lbl) in enumerate(legend.items):
+            mk.setFixedWidth(20)
+            text_w = lbl.item.boundingRect().width()
+            lbl.setMaximumWidth(text_w + 10)
+            lbl.setPreferredWidth(text_w + 10)
+
+            legend.layout.addItem(mk, 0, i * 2)
+            legend.layout.addItem(lbl, 0, i * 2 + 1)
+
+        legend.layout.setContentsMargins(4, 4, 4, 0)
+        legend.layout.setHorizontalSpacing(2)
+        legend.updateSize()
+
+        plot = self.graph_pred.getPlotItem()
+        plot.layout.addItem(legend, 4, 0, 1, 3)
+        plot.layout.setAlignment(legend, Qt.AlignHCenter)
 
         return self.graph_pred
 
