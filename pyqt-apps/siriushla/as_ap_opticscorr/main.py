@@ -1030,24 +1030,27 @@ class SITuneCorrWindow(SiriusMainWindow):
 
         self.ioc_log = self._create_log_docwidget()
         self.qfams_kl_table = self._create_families_docwidget()
-        self.qfams_kl_table.setSizePolicy(QSzPly.Preferred, QSzPly.Fixed)
+        self.qfams_kl_table.setSizePolicy(QSzPly.Preferred, QSzPly.Preferred)
         self.tunefb_control = self._create_ioc_control_docwidget()
+        self.dkl_monitor = self._create_dklplot_docwidget()
 
         self.mwid = self._create_diagmon_centralwidget()
         self.setCentralWidget(self.mwid)
 
+        self.addDockWidget(Qt.BottomDockWidgetArea, self.dkl_monitor)
         self.addDockWidget(Qt.LeftDockWidgetArea, self.ioc_log)
         self.addDockWidget(Qt.RightDockWidgetArea, self.tunefb_control)
         self.addDockWidget(Qt.LeftDockWidgetArea, self.qfams_kl_table)
 
+        self.setCorner(Qt.BottomLeftCorner, Qt.LeftDockWidgetArea)
+        self.setCorner(Qt.BottomRightCorner, Qt.RightDockWidgetArea)
+
         self._create_menus()
         self.setFocus(True)
-        # self.setFocusPolicy(Qt.StrongFocus)
 
     def _create_diagmon_centralwidget(self):
         digmon = QGroupBox("SI Tune Monitor", self)
         lay = QGridLayout(digmon)
-        # lay = QVBoxLayout(digmon)
 
         tune_frac_wid = QWidget(digmon)
         tune_frac_lay = QHBoxLayout(tune_frac_wid)
@@ -1089,7 +1092,7 @@ class SITuneCorrWindow(SiriusMainWindow):
         vbox_tunev.addWidget(self.lb_tunefracv)
         tune_frac_lay.addWidget(wid_tunev)
 
-        spec_wid = QGroupBox("Spectrum", digmon)
+        spec_wid = QGroupBox("Tune Spectrum", digmon)
         spec_lay = QGridLayout(spec_wid)
         spec_lay.setContentsMargins(0, 10, 0, 5)
         wid_spect_x = TuneSpectrumPlot(
@@ -1107,32 +1110,9 @@ class SITuneCorrWindow(SiriusMainWindow):
         spec_lay.addWidget(wid_spect_x, 0, 0)
         spec_lay.addWidget(wid_spect_y, 0, 1)
 
-        famskl_wid = QGroupBox("\u0394KL Monitor", digmon)
-        famskl_lay = QHBoxLayout(famskl_wid)
-        famskl_lay.setContentsMargins(0, 10, 0, 5)
-        fams_klplot = DeltaKLFamiliesPlot(
-            ioc_prefix=self.ioc_prefix,
-            fams=self.fams,
-            parent=famskl_wid,
-            prefix=self.prefix,
-            # yrange_lim=-1.5e-5,
-        )
-        famskl_lay.addWidget(fams_klplot)
-
         lay.addWidget(tune_frac_wid)
         lay.addWidget(spec_wid)
-        lay.addWidget(famskl_wid)
 
-        famskl_wid.setStyleSheet("""
-        min-height: 15em;
-        max-height: 15em;
-        """)
-
-        # tune_h = 50
-        # lay.setRowMinimumHeight(0, tune_h)
-        # lay.setRowMinimumHeight(1, 10 * tune_h)
-        # lay.setRowMinimumHeight(2, 3 * tune_h)
-        # lay.setRowMinimumHeight(3, 3 * tune_h)
         lay.setColumnMinimumWidth(0, 20 * 50)
 
         return digmon
@@ -1144,7 +1124,7 @@ class SITuneCorrWindow(SiriusMainWindow):
         docwid.setSizePolicy(sz_pol)
         docwid.setFloating(False)
         docwid.setObjectName("doc_IOCLog")
-        docwid.setStyleSheet("#doc_IOCLog{min-width:20em; min-height:20em;}")
+        docwid.setStyleSheet("#doc_IOCLog{min-width:20em; min-height:25em;}")
         wid_cont = QWidget(parent=docwid)
         docwid.setWidget(wid_cont)
         vbl = QVBoxLayout(wid_cont)
@@ -1167,8 +1147,10 @@ class SITuneCorrWindow(SiriusMainWindow):
     def _create_families_docwidget(self):
         docwid = QDockWidget(self)
         docwid.setWindowTitle("Strength Monitor")
+        docwid.setObjectName("doc_FamsKL")
+        docwid.setStyleSheet("#doc_FamKL{max-height:25em;}")
 
-        wid = QWidget()
+        wid = QWidget(parent=docwid)
         docwid.setWidget(wid)
 
         lay = QGridLayout(wid)
@@ -1257,6 +1239,26 @@ class SITuneCorrWindow(SiriusMainWindow):
         wid.setLayout(lay)
         return docwid
 
+    def _create_dklplot_docwidget(self):
+        docwid = QDockWidget(self)
+        docwid.setWindowTitle("\u0394KL Monitor")
+        docwid.setObjectName("doc_dKLMonitor")
+
+        famskl_wid = QGroupBox("", docwid)
+        famskl_lay = QHBoxLayout(famskl_wid)
+        famskl_lay.setContentsMargins(0, 10, 0, 5)
+        fams_klplot = DeltaKLFamiliesPlot(
+            ioc_prefix=self.ioc_prefix,
+            fams=self.fams,
+            parent=famskl_wid,
+            prefix=self.prefix,
+            # yrange_lim=-1.5e-5,
+        )
+        famskl_lay.addWidget(fams_klplot)
+
+        docwid.setWidget(famskl_wid)
+        return docwid
+
     def _create_menus(self):
         menubar = QMenuBar(self)
         menubar.setNativeMenuBar(False)
@@ -1265,11 +1267,18 @@ class SITuneCorrWindow(SiriusMainWindow):
         actions = (
             ("IOC &Log", "IOC Log", "", True, self.ioc_log),
             (
-                "Strength &Monitor",
+                "&Strength Monitor",
                 "Strength Monitor",
                 "",
                 True,
                 self.qfams_kl_table,
+            ),
+            (
+                "\u0394&KL Monitor",
+                "\u0394KL Monitor",
+                "",
+                True,
+                self.dkl_monitor,
             ),
             ("IOC &Control", "IOC Control", "", True, self.tunefb_control),
         )
@@ -1851,25 +1860,6 @@ class SITuneCorrWindow(SiriusMainWindow):
         wid.setLayout(lay)
         return wid
 
-    def _create_famsklplot_docwidget(self):
-        docwid = QDockWidget(self)
-        docwid.setWindowTitle("Families" + r"$\Delta$" + "KL Monitor")
-        sz_pol = QSzPly(QSzPly.Preferred, QSzPly.Preferred)
-        docwid.setSizePolicy(sz_pol)
-        docwid.setFloating(False)
-        docwid.setObjectName("doc_dKLMon")
-        # docwid.setStyleSheet("#doc_dKLMon{min-width:20em; min-height:30em;}")
-
-        wid = QWidget()
-        docwid.setWidget(wid)
-        lay = QVBoxLayout(wid)
-
-        wid_klplot = DeltaKLFamiliesPlot(
-            ioc_prefix=self.ioc_prefix, fams=self.fams, parent=wid
-        )
-        lay.addWidget(wid_klplot)
-        return docwid
-
     def _open_tunexsource_window(self):
         self._open_tunesource_window(plane="X")
 
@@ -1941,7 +1931,7 @@ class DeltaKLFamiliesPlot(SiriusWaveformPlot):
         self.diff = bool(diff)
 
         self.setObjectName("graph")
-        self.setStyleSheet("#graph {min-height: 13em; min-width: 20em;}")
+        self.setStyleSheet("#graph {min-height: 10em; min-width: 20em;}")
 
         self.autoRangeX = False
         if yrange_lim:
