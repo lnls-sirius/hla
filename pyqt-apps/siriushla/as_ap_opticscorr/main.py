@@ -364,7 +364,6 @@ class OpticsCorrWindow(SiriusMainWindow):
         vbox_tunev.addWidget(self.lb_tunefracv)
         lay_tune.addWidget(wid_tunev, 0, 1)
 
-        # self.tunesourcepvlist_pv.add_callback(self._update_tune_digmon)
         return lay_tune
 
     def _setup_correction_layout(self):
@@ -1252,7 +1251,6 @@ class SITuneCorrWindow(SiriusMainWindow):
             fams=self.fams,
             parent=famskl_wid,
             prefix=self.prefix,
-            # yrange_lim=-1.5e-5,
         )
         famskl_lay.addWidget(fams_klplot)
 
@@ -1303,7 +1301,6 @@ class SITuneCorrWindow(SiriusMainWindow):
 
         wid = QWidget()
         hbl = QHBoxLayout()
-        # hbl.setContentsMargins(0, 0, 0, 0)
         spsw = PyDMStateButton(
             wid, self.ioc_prefix.substitute(propty="LoopState-Sel")
         )
@@ -1514,7 +1511,6 @@ class SITuneCorrWindow(SiriusMainWindow):
         # Manual ##############################################################
         self.wid_optics = QWidget()
         lay_optics = QGridLayout(self.wid_optics)
-        # lay_optics.setContentsMargins(0, 0, 0, 0)
 
         pb_updref = PyDMPushButton(
             self,
@@ -1536,7 +1532,6 @@ class SITuneCorrWindow(SiriusMainWindow):
         # Settings ############################################################
         wid_sett = QWidget()
         lay_sett = QGridLayout()
-        # lay_sett.setContentsMargins(0, 0, 0, 0)
         lay_sett.setAlignment(Qt.AlignTop)
         _qtal = Qt.AlignLeft
 
@@ -1704,7 +1699,6 @@ class SITuneCorrWindow(SiriusMainWindow):
         wid = self._get_matrix_main_widget(widmat)
         laymat.addWidget(wid)
 
-        # widmat.setLayout(laymat)
         return widmat
 
     def _get_matrix_main_widget(self, parent):
@@ -1797,7 +1791,7 @@ class SITuneCorrWindow(SiriusMainWindow):
         lay_measconf = QVBoxLayout(wid_measconf)
         lay_measconf.addWidget(self._get_matrix_measconf_widget(wid_measconf))
         lay.addWidget(wid_measconf)
-        # wid.setLayout(lay)
+
         return wid
 
     def _get_matrix_measconf_widget(self, parent):
@@ -1936,7 +1930,7 @@ class DeltaKLFamiliesPlot(SiriusWaveformPlot):
         self.autoRangeX = False
         if yrange_lim:
             self.autoRangeY = False
-            _lim_dkl = float(yrange_lim)  # -2e-5
+            _lim_dkl = float(yrange_lim)
             self.setRange(
                 xRange=[0, len(fams) - 1], yRange=[-_lim_dkl, +_lim_dkl]
             )
@@ -2113,7 +2107,6 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
             self._update_reftune
         )
 
-        # testing on sirius@lnls451-linux: _Const.TuneSrc does not exist
         try:
             _fields = _Const.TuneSrc._fields
         except Exception as e:
