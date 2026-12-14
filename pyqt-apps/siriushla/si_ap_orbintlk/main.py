@@ -176,17 +176,15 @@ class BPMOrbIntlkMainWindow(BaseObject, SiriusMainWindow):
             'Ang.': 'Ang',
         }
         ld_enblsel = QLabel(
-            'Enable:')#, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        # ld_lim = QLabel(
-        #     'Thresholds: ', alignment=Qt.AlignRight | Qt.AlignVCenter)
+            'Enable:')
         ld_lim = QLabel(
             'Thresholds:')
         ld_clr = QLabel(
-            'Reset:')#, self, alignment=Qt.AlignRight | Qt.AlignVCenter)
+            'Reset:')
 
         wid = QGroupBox('BPM Settings')
         lay = QGridLayout(wid)
-        lay.setAlignment(Qt.AlignTop)# | Qt.AlignRight)
+        lay.setAlignment(Qt.AlignTop)
         lay.addWidget(ld_enblsel, 1, 0)
         lay.addWidget(ld_lim, 3, 0)
         lay.addWidget(ld_clr, 2, 0)
@@ -212,21 +210,6 @@ class BPMOrbIntlkMainWindow(BaseObject, SiriusMainWindow):
                     propty=pvstr+'EnblList-SP', title=intlktype + ' Enable',
                     prefix=self.prefix)
                 lay.addWidget(bt_enblsel, 1, col, alignment=Qt.AlignCenter)
-
-                # sel_lim_wind = create_window_from_widget(
-                #     BPMIntlkLimSPWidget,
-                #     title='BPM Orbit Interlock - '+intlktype +
-                #     (' Threshold' if 'Thres' not in intlktype else '') +
-                #     ' Setpoint')
-                # bt_lim = QPushButton(qta.icon('fa5s.tasks'), '', self)
-                # bt_lim.setToolTip('Open window to set BPMs thresholds.')
-                # bt_lim.setObjectName('sel')
-                # bt_lim.setStyleSheet(
-                #     '#sel{min-width:25px; max-width:25px; icon-size:20px;}')
-                # connect_window(
-                #     bt_lim, sel_lim_wind, parent=self,
-                #     metric=intlktype, prefix=self.prefix)
-                # lay.addWidget(bt_lim, 2, col, alignment=Qt.AlignCenter)
 
             if 'Sum' not in intlktype:
                 propty = f'ResetBPM{pvstr}-Cmd'
