@@ -1148,7 +1148,7 @@ class SITuneCorrWindow(SiriusMainWindow):
         docwid = QDockWidget(self)
         docwid.setWindowTitle("Strength Monitor")
         docwid.setObjectName("doc_FamsKL")
-        docwid.setStyleSheet("#doc_FamKL{max-height:25em;}")
+        docwid.setStyleSheet("#doc_FamsKL{max-height:25em;}")
 
         wid = QWidget(parent=docwid)
         docwid.setWidget(wid)
