@@ -801,8 +801,19 @@ class EVG(BaseWidget):
         gb_bufsub = self._create_small_group(
             '', gbox_buf, (ld_bufsub, self.tb_bufsub))
 
+        hlevents = HLTimeSearch.get_hl_events()
+        hlevents = {int(v[3:]): k for k, v in hlevents.items()}
+
+        def format_events(value):
+            if value in hlevents:
+                return f"{value:>4g}   |   {hlevents[value]} "
+            return f"{value:>4g}"
+
         ld_bufevt = QLabel('<b>Event buffer</b>', self)
-        self.tb_bufevt = self._create_logbuffer_table('EVENTbuffer')
+        self.tb_bufevt = self._create_logbuffer_table(
+            'EVENTbuffer',
+            transform=format_events
+        )
         gb_bufevt = self._create_small_group(
             '', gbox_buf, (ld_bufevt, self.tb_bufevt))
 
