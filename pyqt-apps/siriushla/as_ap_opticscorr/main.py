@@ -2062,7 +2062,7 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         self.showYGrid = True
         self.axisColor = QColor(0, 0, 0)
         self.backgroundColor = QColor(255, 255, 255)
-        self.showLegend = False
+        self.showLegend = True
 
         color = "blue" if self.plane == "H" else "red"
         self.addChannel(
@@ -2100,20 +2100,19 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         self.ref_line = _InfLine(
             angle=90,
             movable=False,
-            pen=_Pen(color=(0, 0, 0), width=2),
-            label=f"RefTune{'X' if self.plane == 'H' else 'Y'}",
-            labelOpts={
-                "position": 0.10,
-                "color": (0, 0, 0),
-                "fill": (255, 255, 255, 0),
-                "movable": False,
-                "anchors": [(0, 0.5), (0, 0.5)],
-            },
+            pen=_Pen(color=(0, 0, 0), width=1.5, style=Qt.DashLine),
         )
         self.addItem(self.ref_line)
         self.ref_line.setVisible(False)
 
-        tunesrc_pv = "Tune{}Src-Sts".format('X' if self.plane == 'H' else 'Y')
+        self.legend.clear()
+        self.legend.addItem(
+            _PlotDataItem(pen=self.ref_line.pen),
+            f"RefTune{'X' if self.plane == 'H' else 'Y'}"
+        )
+        self.legend.setOffset((1, 1))
+
+        tunesrc_pv = "Tune{}Src-Sts".format("X" if self.plane == "H" else "Y")
         self.tunesrc_signal = SiriusConnectionSignal(
             self.ioc_prefix.substitute(propty=tunesrc_pv)
         )
