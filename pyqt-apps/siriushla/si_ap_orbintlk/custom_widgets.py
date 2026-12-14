@@ -541,9 +541,9 @@ class _LimitsTableWidget(QWidget):
 
     COLS = ['Sector/BPM', 'Pos X', 'Pos Y', 'Ang X', 'Ang Y']
     KEYS = ['psx', 'psy', 'agx', 'agy']
-    DEF_LIM = 1200
+    DEF_LIM = 1000
     MAX_LIM = 10_000
-    MIN_LIM = 0.0
+    MIN_LIM = 0
     SECTORS = tuple(
         f'{i:02d}' + (
             "SB" if i % 2 == 0 else
