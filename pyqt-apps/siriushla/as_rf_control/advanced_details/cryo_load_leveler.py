@@ -4,7 +4,7 @@ from qtpy.QtCore import Qt
 from qtpy.QtWidgets import QGridLayout, QGroupBox, QLabel, \
     QVBoxLayout, QWidget
 
-from ...widgets import SiriusDialog, SiriusLabel, SiriusSpinbox, \
+from ...widgets import SiriusDialog, SiriusLabel, SiriusLineEdit, \
     PyDMStateButton, SiriusLedState
 from ..custom_widgets import RFTitleFrame
 from ..util import DEFAULT_STYLESHEET, SEC_2_CHANNELS
@@ -83,7 +83,7 @@ class CryoLoadLevelerDetails(SiriusDialog):
 
         total_power_lbl = QLabel('<h4>Total Power Control</h4>',
                                 alignment=Qt.AlignCenter)
-        total_pwr_sp = SiriusSpinbox(self,
+        total_pwr_sp = SiriusLineEdit(self,
                                       init_channel=self.prefix+chs_dict['Total Power']+'-SP')
         total_pwr_rb = SiriusLabel(self,
                                    init_channel=self.prefix+chs_dict['Total Power']+'-RB')
@@ -96,7 +96,7 @@ class CryoLoadLevelerDetails(SiriusDialog):
         lay_control.addWidget(total_pwr_mon, 1, mon_col, alignment=Qt.AlignCenter)
 
         deadband_pwr_lbl = QLabel('<h4>Deadband</h4>', alignment=Qt.AlignCenter)
-        deadband_pwr_sp = SiriusSpinbox(self,
+        deadband_pwr_sp = SiriusLineEdit(self,
                                         init_channel=self.prefix+chs_dict['Deadband']+'-SP')
         deadband_pwr_rb = SiriusLabel(self,
                                       init_channel=self.prefix+chs_dict['Deadband']+'-RB')
@@ -106,7 +106,7 @@ class CryoLoadLevelerDetails(SiriusDialog):
         lay_control.addWidget(deadband_pwr_rb, 2, rb_col, alignment=Qt.AlignCenter)
 
         heater_lbl = QLabel('<h4>Heater Power</h4>', alignment=Qt.AlignCenter)
-        heater_sp = SiriusSpinbox(self,
+        heater_sp = SiriusLineEdit(self,
                                   init_channel=self.prefix+chs_dict['Heater Power SP'])
         heater_mon = SiriusLabel(self,
                                  init_channel=self.prefix+chs_dict['Heater Power Mon'])
