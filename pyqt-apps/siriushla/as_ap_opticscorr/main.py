@@ -1,54 +1,56 @@
 """OpticsCorr main module."""
 
 import numpy as _np
-
+import qtawesome as qta
+from pydm.widgets import PyDMEnumComboBox, PyDMLineEdit, PyDMPushButton
+from pyqtgraph import (
+    InfiniteLine as _InfLine,
+    PlotDataItem as _PlotDataItem,
+    mkPen as _Pen,
+)
 from qtpy.QtCore import Qt
 from qtpy.QtGui import QColor
 from qtpy.QtWidgets import (
-    QLabel,
-    QWidget,
+    QAction,
+    QDockWidget,
     QGridLayout,
     QGroupBox,
-    QPushButton,
-    QVBoxLayout,
-    QSpacerItem,
-    QSizePolicy as QSzPly,
     QHBoxLayout,
-    QTabWidget,
-    QDockWidget,
-    QMenuBar,
+    QLabel,
     QMenu,
-    QAction,
+    QMenuBar,
+    QPushButton,
+    QSizePolicy as QSzPly,
+    QSpacerItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
-from pyqtgraph import InfiniteLine as _InfLine, mkPen as _Pen
-import qtawesome as qta
-from pydm.widgets import PyDMPushButton, PyDMEnumComboBox, PyDMLineEdit
-
 from siriuspy.envars import VACA_PREFIX as _VACA_PREFIX
+from siriuspy.epics import PV as _PV
 from siriuspy.namesys import SiriusPVName as _PVName
 from siriuspy.opticscorr.csdev import Const as _Const
-from siriuspy.epics import PV as _PV
 
 from siriushla import util as _hlautil
+from siriushla.as_di_tune import Tune as _TuneWindow
+from siriushla.as_ps_control import PSDetailWindow as _PSDetailWindow
+from siriushla.si_di_bbb import BbBControlWindow as _BbBWindow
 from siriushla.widgets import (
-    SiriusMainWindow,
     PyDMLogLabel,
-    SiriusSpinbox,
     PyDMStateButton,
+    SiriusConnectionSignal,
     SiriusLabel,
     SiriusLedState,
-    SiriusConnectionSignal,
+    SiriusMainWindow,
+    SiriusSpinbox,
     SiriusWaveformPlot,
 )
-from siriushla.as_ps_control import PSDetailWindow as _PSDetailWindow
-from .details import CorrParamsDetailWindow as _CorrParamsDetailWindow
-from .custom_widgets import (
-    StatusLed as _StatusLed,
-    ConfigLineEdit as _ConfigLineEdit,
-)
 
-from siriushla.as_di_tune import Tune as _TuneWindow
-from siriushla.si_di_bbb import BbBControlWindow as _BbBWindow
+from .custom_widgets import (
+    ConfigLineEdit as _ConfigLineEdit,
+    StatusLed as _StatusLed,
+)
+from .details import CorrParamsDetailWindow as _CorrParamsDetailWindow
 
 
 class OpticsCorrWindow(SiriusMainWindow):
