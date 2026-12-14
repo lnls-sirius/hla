@@ -2117,7 +2117,7 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         try:
             _fields = _Const.TuneSrc._fields
         except Exception as e:
-            print(e)
+            _ = e
             _fields = ("TuneSpec", "BbB_SRAM_M2", "BbB_SB_M1", "BbB_SRAM_M1")
         self._enum_map = {i: s for i, s in enumerate(_fields)}
 
@@ -2135,7 +2135,6 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
 
     def _handle_source_change(self, value):
         src = self._enum_map.get(value, str(value))
-        print(f"Change {self.plane.upper()} SRC:", src)
         self._set_source(src)
 
     def _set_source(self, src):
