@@ -218,6 +218,9 @@ class BPMIntlkLimitsWidget(BaseObject, QWidget):
             )
             QTimer.singleShot(0, self._self_destruct)
             return
+        self.enbl_signal = SiriusConnectionSignal(
+            "SI-Glob:AP-OrbIntlk:Enable-Sts"
+        )
 
         self._setupui()
         self.setFocusPolicy(Qt.StrongFocus)
@@ -263,21 +266,38 @@ class BPMIntlkLimitsWidget(BaseObject, QWidget):
 
         lay.addWidget(reforbgp)
 
-        applygp = QGroupBox('', self)
-        _lay = QHBoxLayout(applygp)
-        btn_apply = QPushButton(self)
-        btn_apply.setText(' Apply Limits')
-        btn_apply.setIcon(qta.icon('fa5s.hammer'))
-        btn_apply.clicked.connect(self._apply_limits)
-        _lay.addWidget(btn_apply)
+        self.applygp = QGroupBox('', self)
+        _lay = QHBoxLayout(self.applygp)
+        self.btn_apply = QPushButton(self)
+        self.btn_apply.setText(' Apply Limits')
+        self.btn_apply.setIcon(qta.icon('fa5s.hammer'))
+        self.btn_apply.clicked.connect(self._apply_limits)
+        self.enbl_signal.new_value_signal[int].connect(
+            self._handle_apply
+        )
+        self._handle_apply(self.enbl_signal.value)
 
-        lay.addWidget(applygp)
+        _lay.addWidget(self.btn_apply)
+
+        lay.addWidget(self.applygp)
 
         return wid
 
     def _update_reforb(self, value):
         self._reforb = str(value)
-        print(value)
+
+    def _handle_apply(self, value):
+        enbl = not bool(value)
+        self.btn_apply.setEnabled(enbl)
+        if enbl:
+            self.btn_apply.setToolTip("")
+            self.applygp.unsetCursor()
+        else:
+            self.btn_apply.setToolTip(
+                "Action denied: Orbit Interlock is enabled."
+                "\nDisable it before setting new limits."
+            )
+            self.applygp.setCursor(Qt.ForbiddenCursor)
 
     def _apply_limits(self):
         hlorbintlk = self.device
@@ -319,7 +339,6 @@ class _LimitsTableWidget(QWidget):
 
     def __init__(self, initial_data=None, parent=None):
         super().__init__(parent)
-        print(self.SECTORS)
         self._setupui()
         self._default_data = None
         if initial_data:
