@@ -529,18 +529,15 @@ class BPMIntlkLimitsWidget(BaseObject, QWidget):
 
         limits = self.limits_table.get_data()
 
-        print(f'Ref. Orb.: {conf}\nLimits:')
-        for k, v in limits.items():
-            print(f'    {k} -> {v}')
-        # hlorbintlk.set_interlock_limits(
-        #     refx=refx,
-        #     refy=refy,
-        #     limits=limits,
-        # )
+        hlorbintlk.set_interlock_limits(
+            refx=refx,
+            refy=refy,
+            limits=limits,
+        )
 
 
 class _LimitsTableWidget(QWidget):
-    """Tabela editável para dicionário de limites de órbita por setor/BPM."""
+    """Orbit Interlock Limits Table."""
 
     COLS = ['Sector/BPM', 'Pos X', 'Pos Y', 'Ang X', 'Ang Y']
     KEYS = ['psx', 'psy', 'agx', 'agy']
@@ -633,7 +630,7 @@ class _LimitsTableWidget(QWidget):
         self.btn_add.setEnabled(has_available)
 
     def _create_spinbox(self, value=DEF_LIM):
-        """Cria um spinbox numérico para as células de Pos/Ang."""
+        """."""
         sb = QSpinBox(self)  # (int ?)
         sb.setRange(self.MIN_LIM, self.MAX_LIM)
         sb.setSingleStep(50)
@@ -644,13 +641,13 @@ class _LimitsTableWidget(QWidget):
         return sb
 
     def _on_add_clicked(self):
-        """Pega a chave selecionada no ComboBox e adiciona na tabela."""
+        """."""
         key = self.cb_sector.currentText()
         if key:
             self.add_row(key_name=key)
 
     def add_row(self, key_name='', values=None):
-        """Adiciona uma nova linha ao final da tabela."""
+        """."""
         if key_name not in self.SECTORS:
             return
 
@@ -695,6 +692,8 @@ class _LimitsTableWidget(QWidget):
         self.table.setRowCount(0)
         if not data_dict:
             return
+        if not isinstance(data_dict, dict):
+            return
         ordered_keys = sorted(
             data_dict.keys(),
             key=lambda k: self.SECTORS.index(k) if k in self.SECTORS else 999
@@ -713,7 +712,6 @@ class _LimitsTableWidget(QWidget):
                 spinbox = self.table.cellWidget(row, col_idx)
                 row_vals[dict_key] = spinbox.value()
             result[key] = row_vals
-        print(result)
         return result
 
 
