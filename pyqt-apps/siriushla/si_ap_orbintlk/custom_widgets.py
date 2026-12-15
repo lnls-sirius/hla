@@ -323,7 +323,13 @@ class BPMIntlkLimitsWidget(BaseObject, QWidget):
 class _LimitsTableWidget(QWidget):
     """Orbit Interlock Limits Table."""
 
-    COLS = ['Sector/BPM', 'Pos X', 'Pos Y', 'Ang X', 'Ang Y']
+    COLS = [
+        'Sector',
+        'Pos X  [\u03BCm]',  # \u03BC == "mu"
+        'Pos Y  [\u03BCm]',
+        'Ang X  [\u03BCrad]',
+        'Ang Y  [\u03BCrad]',
+    ]
     KEYS = ['psx', 'psy', 'agx', 'agy']
     DEF_LIM = 1000
     MAX_LIM = 10_000
