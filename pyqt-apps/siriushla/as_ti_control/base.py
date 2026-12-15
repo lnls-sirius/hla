@@ -1,6 +1,8 @@
 """."""
 import re
 
+from datetime import datetime as _datetime
+
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, \
     QScrollArea, QGroupBox, QLabel, QSizePolicy as QSzPol, QFrame, QMenu, \
@@ -9,12 +11,17 @@ import qtawesome as qta
 from pydm.widgets.base import PyDMPrimitiveWidget
 
 from siriuspy.namesys import SiriusPVName as _PVName
+from siriuspy.search import HLTimeSearch
 
 from ..widgets import SiriusLabel, SiriusSpinbox, SiriusEnumComboBox, \
     SiriusWaveformTable
 
 
 class BaseWidget(QWidget):
+
+    _HL_EVENTS_DICT = {
+        int(v[3:]): k for k, v in HLTimeSearch.get_hl_events().items()
+    }
 
     def __init__(self, parent=None, device='', prefix=''):
         super().__init__(parent)
@@ -87,6 +94,27 @@ class BaseWidget(QWidget):
         table.setColumnCount(1)
         table.setSizePolicy(QSzPol.MinimumExpanding, QSzPol.Preferred)
         return table
+
+    @staticmethod
+    def format_timestamp(tstp):
+        """Format timestamp to datetime."""
+        if tstp == 0:
+            return 0
+        return _datetime.fromtimestamp(tstp).strftime("%d/%m/%y %H:%M:%S")
+
+    @staticmethod
+    def format_clock(clk, rffreq):
+        """Format clock units to seconds."""
+        value = clk * 4 / rffreq * 1e6
+        return f"{value:,.3f}".replace(",", " ") + " µs"
+
+    @staticmethod
+    def format_events(value):
+        """Format event integers and aliases."""
+        hlevents = BaseWidget._HL_EVENTS_DICT
+        if value in hlevents:
+            return f"{value:>4g}   |   {hlevents[value]} "
+        return f"{value:>4g}"
 
 
 class CustomGroupBox(QGroupBox, PyDMPrimitiveWidget):

@@ -1,7 +1,7 @@
 """."""
 import logging as _log
 import numpy as _np
-from datetime import datetime as _datetime
+from functools import partial as _partial
 
 from qtpy.QtCore import Qt, Slot
 from qtpy.QtGui import QColor, QBrush
@@ -772,16 +772,9 @@ class EVG(BaseWidget):
             '', gbox_log, (ld_enbstp, self.sb_enbstp, self.led_enbstp))
 
         ld_bufutc = QLabel('<b>UTC buffer</b>', self)
-        fmt = "%d/%m/%y %H:%M:%S"
-
-        # from timestamp to datetime format
-        def format_timestamp(tstp):
-            if tstp == 0:
-                return 0
-            return _datetime.fromtimestamp(tstp).strftime(fmt)
 
         self.tb_bufutc = self._create_logbuffer_table(
-            prop='UTCbuffer', transform=format_timestamp
+            prop='UTCbuffer', transform=self.format_timestamp
         )
         gb_bufutc = self._create_small_group(
             '', gbox_buf, (ld_bufutc, self.tb_bufutc))
@@ -789,30 +782,17 @@ class EVG(BaseWidget):
         ld_bufsub = QLabel('<b>Subsec buffer</b>', self)
         rffreq = _PV("RF-Gen:GeneralFreq-RB").value
 
-        # from EVG clock to seconds
-        def format_time(clk):
-            value = clk * 4 / rffreq * 1e6
-            return f"{value:,.3f}".replace(",", " ") + " µs"
-
         self.tb_bufsub = self._create_logbuffer_table(
             prop="SUBSECbuffer",
-            transform=format_time,
+            transform=_partial(self.format_clock, rffreq=rffreq),
         )
         gb_bufsub = self._create_small_group(
             '', gbox_buf, (ld_bufsub, self.tb_bufsub))
 
-        hlevents = HLTimeSearch.get_hl_events()
-        hlevents = {int(v[3:]): k for k, v in hlevents.items()}
-
-        def format_events(value):
-            if value in hlevents:
-                return f"{value:>4g}   |   {hlevents[value]} "
-            return f"{value:>4g}"
-
         ld_bufevt = QLabel('<b>Event buffer</b>', self)
         self.tb_bufevt = self._create_logbuffer_table(
             'EVENTbuffer',
-            transform=format_events
+            transform=self.format_events
         )
         gb_bufevt = self._create_small_group(
             '', gbox_buf, (ld_bufevt, self.tb_bufevt))
@@ -2421,16 +2401,9 @@ class _EVR_EVE(BaseWidget):
             '', gbox_log, (ld_enbstp, self.sb_enbstp, self.led_enbstp))
 
         ld_bufutc = QLabel('<b>UTC buffer</b>', self)
-        fmt = "%d/%m/%y %H:%M:%S"
-
-        # from timestamp to datetime format
-        def format_timestamp(tstp):
-            if tstp == 0:
-                return 0
-            return _datetime.fromtimestamp(tstp).strftime(fmt)
 
         self.tb_bufutc = self._create_logbuffer_table(
-            prop='UTCbuffer', transform=format_timestamp
+            prop='UTCbuffer', transform=self.format_timestamp
         )
         gb_bufutc = self._create_small_group(
             '', gbox_buf, (ld_bufutc, self.tb_bufutc))
@@ -2438,30 +2411,17 @@ class _EVR_EVE(BaseWidget):
         ld_bufsub = QLabel('<b>Subsec buffer</b>', self)
         rffreq = _PV("RF-Gen:GeneralFreq-RB").value
 
-        # from EVG clock to seconds
-        def format_time(clk):
-            value = clk * 4 / rffreq * 1e6
-            return f"{value:,.3f}".replace(",", " ") + " µs"
-
         self.tb_bufsub = self._create_logbuffer_table(
             prop="SUBSECbuffer",
-            transform=format_time,
+            transform=_partial(self.format_clock, rffreq=rffreq),
         )
         gb_bufsub = self._create_small_group(
             '', gbox_buf, (ld_bufsub, self.tb_bufsub))
 
-        hlevents = HLTimeSearch.get_hl_events()
-        hlevents = {int(v[3:]): k for k, v in hlevents.items()}
-
-        def format_events(value):
-            if value in hlevents:
-                return f"{value:>4g}   |   {hlevents[value]} "
-            return f"{value:>4g}"
-
         ld_bufevt = QLabel('<b>Event buffer</b>', self)
         self.tb_bufevt = self._create_logbuffer_table(
             'EVENTbuffer',
-            transform=format_events
+            transform=self.format_events
         )
         gb_bufevt = self._create_small_group(
             '', gbox_buf, (ld_bufevt, self.tb_bufevt))
