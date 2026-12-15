@@ -1884,6 +1884,7 @@ class RFMainControl(SiriusMainWindow):
         self.amp_graph.setAutoRangeX(True)
         self.amp_graph.setAutoRangeY(True)
         self.amp_graph.setAxisColor(QColor(0, 0, 0))
+        self.amp_graph.setLabel('bottom', text='Time', units='us')
 
         lay_checks = QGridLayout()
         row = 0
