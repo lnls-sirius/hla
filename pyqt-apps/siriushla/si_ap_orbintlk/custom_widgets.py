@@ -277,6 +277,9 @@ class BPMIntlkLimitsWidget(BaseObject, QWidget):
         )
         self._handle_apply(self.enbl_signal.value)
 
+        self.btn_apply.setAutoDefault(False)
+        self.btn_apply.setDefault(False)
+
         _lay.addWidget(self.btn_apply)
 
         lay.addWidget(self.applygp)
