@@ -1,6 +1,7 @@
 """."""
 import re
 
+import numpy as _np
 from datetime import datetime as _datetime
 
 from qtpy.QtCore import Qt
@@ -112,6 +113,7 @@ class BaseWidget(QWidget):
     def format_events(value):
         """Format event integers and aliases."""
         hlevents = BaseWidget._HL_EVENTS_DICT
+        value = _np.uint8(value)
         if value in hlevents:
             return f"{value:>4g}   |   {hlevents[value]} "
         return f"{value:>4g}"
