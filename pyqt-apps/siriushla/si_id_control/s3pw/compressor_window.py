@@ -1,65 +1,59 @@
 """S3PW Compressors Module."""
 
-from qtpy.QtWidgets import QFrame, QGroupBox, QLabel, QWidget, \
-    QPushButton, QHBoxLayout, QGridLayout
+from qtpy.QtCore import Qt
+from qtpy.QtWidgets import QGroupBox, QLabel, QWidget, QGridLayout
 
-from pydm.widgets import PyDMPushButton
 
-from siriuspy.namesys import SiriusPVName as _PVName
+from siriushla.widgets import PyDMStateButton, SiriusLedState
 
-from siriushla.util import connect_newprocess, connect_window
-from siriushla.widgets import PyDMStateButton
-from siriushla.widgets.dialog import StatusDetailDialog
-
-from ..base import IDCommonControlWindow, IDCommonDialog, IDCommonSummaryBase
+from siriushla.si_id_control.base import IDCommonDialog
 
 
 class S3PWCompressors(IDCommonDialog):
-    def __init__(self, parent=None, prefix='', device='', title=''):
+    """."""
+
+    COMPRESSORS = {
+        "All": {"name": "Start Group", "pv": "AllCompEnbl"},
+        "Comp1": {"name": "Compressor 1", "pv": "Comp1Enbl"},
+        "Comp2": {"name": "Compressor 2", "pv": "Comp2Enbl"},
+        "Comp3": {"name": "Compressor 3", "pv": "Comp3Enbl"},
+        "Comp4": {"name": "Compressor 4", "pv": "Comp4Enbl"},
+    }
+
+    def __init__(self, parent=None, prefix="", device="", title=""):
+        """."""
         super().__init__(parent, prefix, device, title)
 
     def _setupUi(self):
-        gbox = QGroupBox('Heaters Status', self)
-        glay = QGridLayout(gbox)
+        lay = QGridLayout()
+        self.setLayout(lay)
 
-    def _compressorGroupDetail(self):
-        group = QGroupBox("Compressor")
+        lay.addWidget(self._compressorGroupDetail())
+
+    def _compressorGroupDetail(self) -> QGroupBox:
+        group = QGroupBox("Compressors Group")
+        group.setMinimumHeight(360)
+        group.setMinimumWidth(320)
         lay = QGridLayout(group)
-        lay.setContentsMargins(12,12,12,12)
 
-        lbl = QLabel("Start Group", alignment=Qt.AlignHCenter)
-        btn = PyDMStateButton(
-            self, init_channel=self.dev_pref.substitute(propty="AllCompEnbl-Sel")
-        )
-        lay.addWidget(lbl, 0, 0)
-        lay.addWidget(btn, 0, 1)
-
-        lb_glob = QLabel("Compressor 1", alignment=Qt.AlignHCenter)
-        self.bt_idffglob = PyDMStateButton(
-            self, init_channel=self.dev_pref.substitute(propty="Comp1Enbl-Sel")
-        )
-        lay.addWidget(lb_glob, 1, 0)
-        lay.addWidget(self.bt_idffglob, 1, 1)
-
-        lb_glob = QLabel("Compressor 2", alignment=Qt.AlignHCenter)
-        self.bt_idffglob = PyDMStateButton(
-            self, init_channel=self.dev_pref.substitute(propty="Comp2Enbl-Sel")
-        )
-        lay.addWidget(lb_glob, 2, 0)
-        lay.addWidget(self.bt_idffglob, 2, 1)
-
-        lb_glob = QLabel("Compressor 3", alignment=Qt.AlignHCenter)
-        self.bt_idffglob = PyDMStateButton(
-            self, init_channel=self.dev_pref.substitute(propty="Comp3Enbl-Sel")
-        )
-        lay.addWidget(lb_glob, 3, 0)
-        lay.addWidget(self.bt_idffglob, 3, 1)
-
-        lb_glob = QLabel("Compressor 4", alignment=Qt.AlignHCenter)
-        self.bt_idffglob = PyDMStateButton(
-            self, init_channel=self.dev_pref.substitute(propty="Comp4Enbl-Sel")
-        )
-        lay.addWidget(lb_glob, 4, 0)
-        lay.addWidget(self.bt_idffglob, 4, 1)
+        self._createCompressor(self.COMPRESSORS["All"], lay, 0)
+        self._createCompressor(self.COMPRESSORS["Comp1"], lay, 1)
+        self._createCompressor(self.COMPRESSORS["Comp2"], lay, 2)
+        self._createCompressor(self.COMPRESSORS["Comp3"], lay, 3)
+        self._createCompressor(self.COMPRESSORS["Comp4"], lay, 4)
 
         return group
+
+    def _createCompressor(self, comp: dict, lay: QWidget, row: int) -> None:
+        label = QLabel(comp["name"], alignment=Qt.AlignHCenter)
+        btn = PyDMStateButton(
+            self,
+            init_channel=self.dev_pref.substitute(propty=f"{comp['pv']}-Sel"),
+        )
+        led = SiriusLedState(
+            self,
+            init_channel=self.dev_pref.substitute(propty=f"{comp['pv']}-Sts"),
+        )
+        lay.addWidget(label, row, 0)
+        lay.addWidget(btn, row, 1)
+        lay.addWidget(led, row, 2, alignment=Qt.AlignLeft)
