@@ -1,54 +1,56 @@
 """OpticsCorr main module."""
 
 import numpy as _np
-
+import qtawesome as qta
+from pydm.widgets import PyDMEnumComboBox, PyDMLineEdit, PyDMPushButton
+from pyqtgraph import (
+    InfiniteLine as _InfLine,
+    PlotDataItem as _PlotDataItem,
+    mkPen as _Pen,
+)
 from qtpy.QtCore import Qt
 from qtpy.QtGui import QColor
 from qtpy.QtWidgets import (
-    QLabel,
-    QWidget,
+    QAction,
+    QDockWidget,
     QGridLayout,
     QGroupBox,
-    QPushButton,
-    QVBoxLayout,
-    QSpacerItem,
-    QSizePolicy as QSzPly,
     QHBoxLayout,
-    QTabWidget,
-    QDockWidget,
-    QMenuBar,
+    QLabel,
     QMenu,
-    QAction,
+    QMenuBar,
+    QPushButton,
+    QSizePolicy as QSzPly,
+    QSpacerItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
-from pyqtgraph import InfiniteLine as _InfLine, mkPen as _Pen
-import qtawesome as qta
-from pydm.widgets import PyDMPushButton, PyDMEnumComboBox, PyDMLineEdit
-
 from siriuspy.envars import VACA_PREFIX as _VACA_PREFIX
+from siriuspy.epics import PV as _PV
 from siriuspy.namesys import SiriusPVName as _PVName
 from siriuspy.opticscorr.csdev import Const as _Const
-from siriuspy.epics import PV as _PV
 
 from siriushla import util as _hlautil
+from siriushla.as_di_tune import Tune as _TuneWindow
+from siriushla.as_ps_control import PSDetailWindow as _PSDetailWindow
+from siriushla.si_di_bbb import BbBControlWindow as _BbBWindow
 from siriushla.widgets import (
-    SiriusMainWindow,
     PyDMLogLabel,
-    SiriusSpinbox,
     PyDMStateButton,
+    SiriusConnectionSignal,
     SiriusLabel,
     SiriusLedState,
-    SiriusConnectionSignal,
+    SiriusMainWindow,
+    SiriusSpinbox,
     SiriusWaveformPlot,
 )
-from siriushla.as_ps_control import PSDetailWindow as _PSDetailWindow
-from .details import CorrParamsDetailWindow as _CorrParamsDetailWindow
-from .custom_widgets import (
-    StatusLed as _StatusLed,
-    ConfigLineEdit as _ConfigLineEdit,
-)
 
-from siriushla.as_di_tune import Tune as _TuneWindow
-from siriushla.si_di_bbb import BbBControlWindow as _BbBWindow
+from .custom_widgets import (
+    ConfigLineEdit as _ConfigLineEdit,
+    StatusLed as _StatusLed,
+)
+from .details import CorrParamsDetailWindow as _CorrParamsDetailWindow
 
 
 class OpticsCorrWindow(SiriusMainWindow):
@@ -362,7 +364,6 @@ class OpticsCorrWindow(SiriusMainWindow):
         vbox_tunev.addWidget(self.lb_tunefracv)
         lay_tune.addWidget(wid_tunev, 0, 1)
 
-        # self.tunesourcepvlist_pv.add_callback(self._update_tune_digmon)
         return lay_tune
 
     def _setup_correction_layout(self):
@@ -1028,24 +1029,27 @@ class SITuneCorrWindow(SiriusMainWindow):
 
         self.ioc_log = self._create_log_docwidget()
         self.qfams_kl_table = self._create_families_docwidget()
-        self.qfams_kl_table.setSizePolicy(QSzPly.Preferred, QSzPly.Fixed)
+        self.qfams_kl_table.setSizePolicy(QSzPly.Preferred, QSzPly.Preferred)
         self.tunefb_control = self._create_ioc_control_docwidget()
+        self.dkl_monitor = self._create_dklplot_docwidget()
 
         self.mwid = self._create_diagmon_centralwidget()
         self.setCentralWidget(self.mwid)
 
+        self.addDockWidget(Qt.BottomDockWidgetArea, self.dkl_monitor)
         self.addDockWidget(Qt.LeftDockWidgetArea, self.ioc_log)
         self.addDockWidget(Qt.RightDockWidgetArea, self.tunefb_control)
         self.addDockWidget(Qt.LeftDockWidgetArea, self.qfams_kl_table)
 
+        self.setCorner(Qt.BottomLeftCorner, Qt.LeftDockWidgetArea)
+        self.setCorner(Qt.BottomRightCorner, Qt.RightDockWidgetArea)
+
         self._create_menus()
         self.setFocus(True)
-        # self.setFocusPolicy(Qt.StrongFocus)
 
     def _create_diagmon_centralwidget(self):
         digmon = QGroupBox("SI Tune Monitor", self)
         lay = QGridLayout(digmon)
-        # lay = QVBoxLayout(digmon)
 
         tune_frac_wid = QWidget(digmon)
         tune_frac_lay = QHBoxLayout(tune_frac_wid)
@@ -1087,7 +1091,7 @@ class SITuneCorrWindow(SiriusMainWindow):
         vbox_tunev.addWidget(self.lb_tunefracv)
         tune_frac_lay.addWidget(wid_tunev)
 
-        spec_wid = QGroupBox("Spectrum", digmon)
+        spec_wid = QGroupBox("Tune Spectrum", digmon)
         spec_lay = QGridLayout(spec_wid)
         spec_lay.setContentsMargins(0, 10, 0, 5)
         wid_spect_x = TuneSpectrumPlot(
@@ -1105,32 +1109,9 @@ class SITuneCorrWindow(SiriusMainWindow):
         spec_lay.addWidget(wid_spect_x, 0, 0)
         spec_lay.addWidget(wid_spect_y, 0, 1)
 
-        famskl_wid = QGroupBox("\u0394KL Monitor", digmon)
-        famskl_lay = QHBoxLayout(famskl_wid)
-        famskl_lay.setContentsMargins(0, 10, 0, 5)
-        fams_klplot = DeltaKLFamiliesPlot(
-            ioc_prefix=self.ioc_prefix,
-            fams=self.fams,
-            parent=famskl_wid,
-            prefix=self.prefix,
-            # yrange_lim=-1.5e-5,
-        )
-        famskl_lay.addWidget(fams_klplot)
-
         lay.addWidget(tune_frac_wid)
         lay.addWidget(spec_wid)
-        lay.addWidget(famskl_wid)
 
-        famskl_wid.setStyleSheet("""
-        min-height: 15em;
-        max-height: 15em;
-        """)
-
-        # tune_h = 50
-        # lay.setRowMinimumHeight(0, tune_h)
-        # lay.setRowMinimumHeight(1, 10 * tune_h)
-        # lay.setRowMinimumHeight(2, 3 * tune_h)
-        # lay.setRowMinimumHeight(3, 3 * tune_h)
         lay.setColumnMinimumWidth(0, 20 * 50)
 
         return digmon
@@ -1142,7 +1123,7 @@ class SITuneCorrWindow(SiriusMainWindow):
         docwid.setSizePolicy(sz_pol)
         docwid.setFloating(False)
         docwid.setObjectName("doc_IOCLog")
-        docwid.setStyleSheet("#doc_IOCLog{min-width:20em; min-height:20em;}")
+        docwid.setStyleSheet("#doc_IOCLog{min-width:20em; min-height:25em;}")
         wid_cont = QWidget(parent=docwid)
         docwid.setWidget(wid_cont)
         vbl = QVBoxLayout(wid_cont)
@@ -1165,8 +1146,10 @@ class SITuneCorrWindow(SiriusMainWindow):
     def _create_families_docwidget(self):
         docwid = QDockWidget(self)
         docwid.setWindowTitle("Strength Monitor")
+        docwid.setObjectName("doc_FamsKL")
+        docwid.setStyleSheet("#doc_FamsKL{max-height:25em;}")
 
-        wid = QWidget()
+        wid = QWidget(parent=docwid)
         docwid.setWidget(wid)
 
         lay = QGridLayout(wid)
@@ -1255,6 +1238,25 @@ class SITuneCorrWindow(SiriusMainWindow):
         wid.setLayout(lay)
         return docwid
 
+    def _create_dklplot_docwidget(self):
+        docwid = QDockWidget(self)
+        docwid.setWindowTitle("\u0394KL Monitor")
+        docwid.setObjectName("doc_dKLMonitor")
+
+        famskl_wid = QGroupBox("", docwid)
+        famskl_lay = QHBoxLayout(famskl_wid)
+        famskl_lay.setContentsMargins(0, 10, 0, 5)
+        fams_klplot = DeltaKLFamiliesPlot(
+            ioc_prefix=self.ioc_prefix,
+            fams=self.fams,
+            parent=famskl_wid,
+            prefix=self.prefix,
+        )
+        famskl_lay.addWidget(fams_klplot)
+
+        docwid.setWidget(famskl_wid)
+        return docwid
+
     def _create_menus(self):
         menubar = QMenuBar(self)
         menubar.setNativeMenuBar(False)
@@ -1263,11 +1265,18 @@ class SITuneCorrWindow(SiriusMainWindow):
         actions = (
             ("IOC &Log", "IOC Log", "", True, self.ioc_log),
             (
-                "Strength &Monitor",
+                "&Strength Monitor",
                 "Strength Monitor",
                 "",
                 True,
                 self.qfams_kl_table,
+            ),
+            (
+                "\u0394&KL Monitor",
+                "\u0394KL Monitor",
+                "",
+                True,
+                self.dkl_monitor,
             ),
             ("IOC &Control", "IOC Control", "", True, self.tunefb_control),
         )
@@ -1292,7 +1301,6 @@ class SITuneCorrWindow(SiriusMainWindow):
 
         wid = QWidget()
         hbl = QHBoxLayout()
-        # hbl.setContentsMargins(0, 0, 0, 0)
         spsw = PyDMStateButton(
             wid, self.ioc_prefix.substitute(propty="LoopState-Sel")
         )
@@ -1503,7 +1511,6 @@ class SITuneCorrWindow(SiriusMainWindow):
         # Manual ##############################################################
         self.wid_optics = QWidget()
         lay_optics = QGridLayout(self.wid_optics)
-        # lay_optics.setContentsMargins(0, 0, 0, 0)
 
         pb_updref = PyDMPushButton(
             self,
@@ -1525,7 +1532,6 @@ class SITuneCorrWindow(SiriusMainWindow):
         # Settings ############################################################
         wid_sett = QWidget()
         lay_sett = QGridLayout()
-        # lay_sett.setContentsMargins(0, 0, 0, 0)
         lay_sett.setAlignment(Qt.AlignTop)
         _qtal = Qt.AlignLeft
 
@@ -1693,7 +1699,6 @@ class SITuneCorrWindow(SiriusMainWindow):
         wid = self._get_matrix_main_widget(widmat)
         laymat.addWidget(wid)
 
-        # widmat.setLayout(laymat)
         return widmat
 
     def _get_matrix_main_widget(self, parent):
@@ -1786,7 +1791,7 @@ class SITuneCorrWindow(SiriusMainWindow):
         lay_measconf = QVBoxLayout(wid_measconf)
         lay_measconf.addWidget(self._get_matrix_measconf_widget(wid_measconf))
         lay.addWidget(wid_measconf)
-        # wid.setLayout(lay)
+
         return wid
 
     def _get_matrix_measconf_widget(self, parent):
@@ -1848,25 +1853,6 @@ class SITuneCorrWindow(SiriusMainWindow):
 
         wid.setLayout(lay)
         return wid
-
-    def _create_famsklplot_docwidget(self):
-        docwid = QDockWidget(self)
-        docwid.setWindowTitle("Families" + r"$\Delta$" + "KL Monitor")
-        sz_pol = QSzPly(QSzPly.Preferred, QSzPly.Preferred)
-        docwid.setSizePolicy(sz_pol)
-        docwid.setFloating(False)
-        docwid.setObjectName("doc_dKLMon")
-        # docwid.setStyleSheet("#doc_dKLMon{min-width:20em; min-height:30em;}")
-
-        wid = QWidget()
-        docwid.setWidget(wid)
-        lay = QVBoxLayout(wid)
-
-        wid_klplot = DeltaKLFamiliesPlot(
-            ioc_prefix=self.ioc_prefix, fams=self.fams, parent=wid
-        )
-        lay.addWidget(wid_klplot)
-        return docwid
 
     def _open_tunexsource_window(self):
         self._open_tunesource_window(plane="X")
@@ -1939,12 +1925,12 @@ class DeltaKLFamiliesPlot(SiriusWaveformPlot):
         self.diff = bool(diff)
 
         self.setObjectName("graph")
-        self.setStyleSheet("#graph {min-height: 13em; min-width: 20em;}")
+        self.setStyleSheet("#graph {min-height: 10em; min-width: 20em;}")
 
         self.autoRangeX = False
         if yrange_lim:
             self.autoRangeY = False
-            _lim_dkl = float(yrange_lim)  # -2e-5
+            _lim_dkl = float(yrange_lim)
             self.setRange(
                 xRange=[0, len(fams) - 1], yRange=[-_lim_dkl, +_lim_dkl]
             )
@@ -2060,7 +2046,7 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         self.showYGrid = True
         self.axisColor = QColor(0, 0, 0)
         self.backgroundColor = QColor(255, 255, 255)
-        self.showLegend = False
+        self.showLegend = True
 
         color = "blue" if self.plane == "H" else "red"
         self.addChannel(
@@ -2098,20 +2084,19 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         self.ref_line = _InfLine(
             angle=90,
             movable=False,
-            pen=_Pen(color=(0, 0, 0), width=2),
-            label=f"RefTune{'X' if self.plane == 'H' else 'Y'}",
-            labelOpts={
-                "position": 0.10,
-                "color": (0, 0, 0),
-                "fill": (255, 255, 255, 0),
-                "movable": False,
-                "anchors": [(0, 0.5), (0, 0.5)],
-            },
+            pen=_Pen(color=(0, 0, 0), width=1.2, style=Qt.DashLine),
         )
         self.addItem(self.ref_line)
         self.ref_line.setVisible(False)
 
-        tunesrc_pv = "Tune{}Src-Sts".format('X' if self.plane == 'H' else 'Y')
+        self.legend.clear()
+        self.legend.addItem(
+            _PlotDataItem(pen=self.ref_line.pen),
+            f"RefTune{'X' if self.plane == 'H' else 'Y'}"
+        )
+        self.legend.setOffset((1, 1))
+
+        tunesrc_pv = "Tune{}Src-Sts".format("X" if self.plane == "H" else "Y")
         self.tunesrc_signal = SiriusConnectionSignal(
             self.ioc_prefix.substitute(propty=tunesrc_pv)
         )
@@ -2122,11 +2107,10 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
             self._update_reftune
         )
 
-        # testing on sirius@lnls451-linux: _Const.TuneSrc does not exist
         try:
             _fields = _Const.TuneSrc._fields
         except Exception as e:
-            print(e)
+            _ = e
             _fields = ("TuneSpec", "BbB_SRAM_M2", "BbB_SB_M1", "BbB_SRAM_M1")
         self._enum_map = {i: s for i, s in enumerate(_fields)}
 
@@ -2144,7 +2128,6 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
 
     def _handle_source_change(self, value):
         src = self._enum_map.get(value, str(value))
-        print(f"Change {self.plane.upper()} SRC:", src)
         self._set_source(src)
 
     def _set_source(self, src):
