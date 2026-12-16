@@ -1,3 +1,4 @@
+"""Cryogenic plant high level application control."""
 import os as _os
 from qtpy.QtCore import QEvent, Qt
 from qtpy.QtWidgets import QLabel, QSizePolicy, QWidget, \
@@ -14,20 +15,19 @@ from .widgets import PolygonWidget, RotatedQLabel
 
 
 class CryoControl(SiriusMainWindow):
-    """
-        General class for rendering the interfaces of the Cryogenic plant.
-    """
+    """General class for rendering the interfaces of the Cryogenic plant."""
 
     def __init__(self, parent=None, screen="All", prefix=_VACA_PREFIX):
+        """Init."""
         super().__init__(parent=parent)
         self.prefix = prefix + ('-' if prefix else '')
-        self.prefix += "UA-10DHall:CR-IHMCtrl:"
+        self.prefix += "UA-21CHall:CR-IHMCtrl:"
         self.relative_widgets = []
         self.screen = screen
         self._setupUi()
 
     def eventFilter(self, obj, event):
-        """Signal the resize event to the relative Widgets"""
+        """Signal the resize event to the relative Widgets."""
         if (event.type() == QEvent.Resize):
             for relative_item in self.relative_widgets:
                 relative_item.relativeResize()
@@ -52,7 +52,7 @@ class CryoControl(SiriusMainWindow):
         return self.image_container
 
     def save_relative_widget(self, widget, size, coord):
-        """ Save relative widget to list """
+        """Save relative widget to list."""
         rel_wid = RelativeWidget(
             parent=self.image_container,
             widget=widget,
@@ -240,7 +240,7 @@ class CryoControl(SiriusMainWindow):
             if pos[0] >= 3:
                 pos[0] = 0
                 pos[1] += 2
-        
+
         glay.setColumnStretch(pos[1]+1, 2)
 
         return glay
