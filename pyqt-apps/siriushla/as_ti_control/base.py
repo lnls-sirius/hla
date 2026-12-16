@@ -113,7 +113,10 @@ class BaseWidget(QWidget):
     def format_events(value):
         """Format event integers and aliases."""
         hlevents = BaseWidget._HL_EVENTS_DICT
-        value = _np.uint8(value)
+        value = _np.uint8(value)  # NOTE: Temporary workaround.
+        # Events (UINT8) are cast to INT8 before entering the 'EVENTbuffer',
+        # which turns event codes > 127 into negative values.
+        # Casting back to UINT8 restore their original value.
         if value in hlevents:
             return f"{value:>4g}   |   {hlevents[value]} "
         return f"{value:>4g}"
