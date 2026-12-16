@@ -2084,7 +2084,7 @@ class TuneSpectrumPlot(SiriusWaveformPlot):
         self.ref_line = _InfLine(
             angle=90,
             movable=False,
-            pen=_Pen(color=(0, 0, 0), width=1.5, style=Qt.DashLine),
+            pen=_Pen(color=(0, 0, 0), width=1.2, style=Qt.DashLine),
         )
         self.addItem(self.ref_line)
         self.ref_line.setVisible(False)
