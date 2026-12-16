@@ -1,17 +1,25 @@
-"""BL AP TAT M1"""
-
-from qtpy.QtCore import Qt, QSize
-from qtpy.QtWidgets import QWidget, QGroupBox, \
-    QHBoxLayout, QVBoxLayout, QFrame, QLabel
-
-from pydm.widgets import PyDMLabel
+"""BL AP TAT M1."""
 
 import qtawesome as qta
+from qtpy.QtCore import QSize, Qt
+from qtpy.QtWidgets import (
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QVBoxLayout,
+    QWidget,
+)
 
-from ..widgets import SiriusLedState, SiriusPushButton, \
-    SiriusSpinbox, PyDMLedMultiChannel
-    
-from .util import Mirror, DIRECTIONS
+from ..widgets import (
+    PyDMLedMultiChannel,
+    PyDMStateButton,
+    SiriusLabel,
+    SiriusLedState,
+    SiriusPushButton,
+    SiriusSpinbox,
+)
+from .util import DIRECTIONS, Mirror
 
 
 class BLTATMirror(QWidget):
@@ -25,166 +33,101 @@ class BLTATMirror(QWidget):
         self.setWindowTitle('TATU Mirror Control')
         self.setObjectName('IDApp')
 
-        self.setMaximumSize(640, 340)
-        self.setMinimumSize(640, 340)
+        self.setMaximumSize(700, 400)
+        self.setMinimumSize(700, 400)
 
         self._setupUi()
 
     def _setupUi(self):
-        window_lay = QVBoxLayout()
-        window_lay.setContentsMargins(0,0,0,0)
-        main_lay = QVBoxLayout()
-        main_lay.setContentsMargins(16,16,16,8)
-
-        main_frame = QFrame()
-        main_frame.setLayout(main_lay)
+        main_lay = QVBoxLayout(self)
+        main_lay.setContentsMargins(16, 16, 16, 16)
 
         title = QLabel("TATU M1 Control")
         title.setAlignment(Qt.AlignCenter)
         title.setStyleSheet(
             "font-weight: bold; font-size: 12pt;")
         title.setMaximumHeight(30)
-        
+
         main_lay.addWidget(title)
-        main_lay.addWidget(self._setupControl())
+        main_lay.addWidget(self._setupMirrorCtrl())
+        main_lay.addWidget(self._setupMotorCtrl())
 
-        window_lay.addWidget(main_frame)
-        self.setLayout(window_lay)
+    def _setupMirrorCtrl(self):
+        grp = QGroupBox('Mirror State')
+        lay = QGridLayout(grp)
 
-    def _setupControl(self):
-        control_lay = QVBoxLayout()
+        ln = 0
+        for direction in DIRECTIONS.values():
+            limits = direction.get('Limits', dict())
+            ch2val = dict()
+            for _, pv in limits.items():
+                ch2val[pv] = {'value': True, 'comp': 'eq'}
 
-        control_frame = QFrame()
-        control_frame.setLayout(control_lay)
-        
-        control_lay.addWidget(self._setupMirrorState())
-        control_lay.addWidget(self._setupMotor())
+            led = PyDMLedMultiChannel(self, channels2values=ch2val)
+            led.setOffColor(SiriusLedState.DarkGreen)
 
-        return control_frame
+            btn = SiriusPushButton(self, self.mirror)
+            btn.pressValue = direction['Value']
+            btn.setIcon(qta.icon(direction['Icon']))
+            btn.setText(f' Move {direction["Name"]}')
+            btn.setStyleSheet('font-weight: bold;')
+            btn.setIconSize(QSize(30, 30))
+            btn.setMaximumSize(220, 45)
+            btn.setMinimumSize(220, 45)
 
-    def _setupMirrorState(self):
-        mirror_state_lay = QHBoxLayout()
+            btn.setToolTip(
+                f"{direction['Name']} mirror motor position"
+                f", sending to {direction['Value']} mm\n"
+                "Light Green Led -> Motor sensor activated\n"
+                "Dark Green Led -> Motor out of desired position"
+            )
 
-        mirror_state_frame = QGroupBox("Mirror state")
-        mirror_state_frame.setLayout(mirror_state_lay)
+            lbl = QLabel(f'<h3>({direction["Description"]})</h3>')
+            lay.addWidget(btn, 0, ln, alignment=Qt.AlignCenter)
+            _lay = QHBoxLayout()
+            _lay.addWidget(led)
+            _lay.addWidget(lbl)
+            lay.addLayout(_lay, 1, ln, alignment=Qt.AlignCenter)
+            ln += 1
 
-        up_frame = self.set_elevate_bundle(DIRECTIONS['Up'])
-        down_frame = self.set_elevate_bundle(DIRECTIONS['Down'])
+        return grp
 
-        mirror_state_lay.addWidget(up_frame)
-        mirror_state_lay.addWidget(down_frame)
+    def _setupMotorCtrl(self):
+        grp = QGroupBox('Motor Control')
+        lay = QHBoxLayout(grp)
 
-        return mirror_state_frame
+        qtac = Qt.AlignCenter
 
-    def set_elevate_bundle(self, direction):
-        frame = QFrame()
-        layout = QVBoxLayout(frame)
-        layout.setAlignment(Qt.AlignCenter)
+        pos = QGroupBox('Position', grp)
+        _lay = QGridLayout(pos)
+        _lay.setContentsMargins(8, 8, 8, 8)
+        _lay.addWidget(QLabel('<h3>SP</h3>'), 0, 0, alignment=qtac)
+        _lay.addWidget(QLabel('<h3>Mon</h3>'), 0, 1, alignment=qtac)
 
-        frame.setToolTip(
-            f"{direction['Name']} mirror motor position, sending to {direction['Value']} mm\n"
-            f"Light Green Led -> Motor sensor activated\n"
-             "Dark Green Led -> Motor out of desired position")
+        sp = SiriusSpinbox(self, self.mirror.set)
+        sp.setToolTip("Mirror motor position setpoint")
 
-        limits = direction.get('Limits', {})
-        ch2val = dict()
-        for key, pv in limits.items():
-            ch2val[pv] = {'value': True, 'comp': 'eq'}
-        
-        led = PyDMLedMultiChannel(self, channels2values=ch2val)
-        led.setOffColor(SiriusLedState.DarkGreen)
+        rb = SiriusLabel(self, self.mirror.rbv, keep_unit=True)
+        rb.showUnits = True
+        stop = SiriusPushButton(self, self.mirror.stop)
+        stop.pressValue = 1
+        stop.setText(" STOP")
+        stop.setIcon(qta.icon('fa5.stop-circle'))
+        stop.setStyleSheet('font-weight: bold;')
 
-        button = SiriusPushButton(
-            init_channel=self.mirror.set)
-        button.pressValue = direction['Value']
-        button.setText(f" {direction['Name']}")
-        button.setIcon(qta.icon(direction['Icon']))
-        button.setIconSize(QSize(24,24))
-        button.setMaximumSize(240, 30)
-        button.setMinimumSize(240, 30)
+        _lay.addWidget(sp, 1, 0, alignment=qtac)
+        _lay.addWidget(rb, 1, 1, alignment=qtac)
+        _lay.addWidget(stop, 2, 0, 1, 2)
 
-        layout.addWidget(led)
-        layout.addWidget(button)
+        lay.addWidget(pos)
 
-        return frame
+        servo = QGroupBox('Servo', grp)
+        _sp = PyDMStateButton(self, self.mirror.enbl)
+        _sp.setToolTip('Mirror motor enable/disable control')
+        _lay = QGridLayout(servo)
+        _lay.addWidget(QLabel('<h3>Enable Control</h3>'), 0, 0)
+        _lay.addWidget(_sp, 0, 1)
 
-    def _setupMotor(self):
-        motor_lay = QHBoxLayout()
-        motor_frame = QGroupBox("Motor settings")
-        motor_frame.setLayout(motor_lay)
+        lay.addWidget(servo)
 
-        motor_lay.setContentsMargins(8,16,8,16)
-
-        motor_lay.addWidget(self.set_setpoint_motor())
-        motor_lay.addWidget(self.set_readback_motor())
-        motor_lay.addWidget(self.set_enbl_status())
-        motor_lay.addWidget(self.set_stop_motor())
-
-        return motor_frame
-
-    def set_setpoint_motor(self):
-        motor_setpoint_lay = QVBoxLayout()
-        motor_setpoint_frame = QFrame()
-        motor_setpoint_frame.setLayout(motor_setpoint_lay)
-        motor_setpoint_frame.setToolTip("Mirror motor setpoint")
-
-        motor_setpoint_label = QLabel("Setpoint")
-        motor_setpoint_label.setStyleSheet("font-weight: bold;")
-        motor_setpoint_label.setAlignment(Qt.AlignHCenter)
-        motor_setpoint_lay.addWidget(motor_setpoint_label)
-
-        motor_spin = SiriusSpinbox(init_channel=self.mirror.set)
-        motor_setpoint_lay.addWidget(motor_spin)
-
-        return motor_setpoint_frame
-
-    def set_readback_motor(self):
-        motor_pos_lay = QVBoxLayout()
-        motor_pos_frame = QFrame()
-        motor_pos_frame.setLayout(motor_pos_lay)
-        motor_pos_frame.setToolTip("Mirror motor position (RBV)")
-
-        motor_pos_label = QLabel("Current Pos")
-        motor_pos_label.setStyleSheet("font-weight: bold;")
-        motor_pos_label.setAlignment(Qt.AlignHCenter)
-        motor_pos_lay.addWidget(motor_pos_label)
-
-        motor_pos = PyDMLabel(init_channel=self.mirror.rbv)
-        motor_pos.setAlignment(Qt.AlignCenter)
-        motor_pos.showUnits = True
-        motor_pos_lay.addWidget(motor_pos)
-
-        return motor_pos_frame
-
-    def set_enbl_status(self):
-        motor_enbl_lay = QVBoxLayout()
-        motor_enbl_lay.setContentsMargins(9,9,9,12)
-        motor_enbl_frame = QFrame()
-        motor_enbl_frame.setLayout(motor_enbl_lay)
-        motor_enbl_frame.setToolTip('Mirror motor enabled status')
-
-        motor_enbl_label = QLabel("Motor Enabled")
-        motor_enbl_label.setStyleSheet("font-weight: bold;")
-        motor_enbl_label.setAlignment(Qt.AlignHCenter)
-        motor_enbl_lay.addWidget(motor_enbl_label)
-
-        motor_enbl_led = SiriusLedState(init_channel=self.mirror.enbl)
-        motor_enbl_lay.addWidget(motor_enbl_led)
-
-        return motor_enbl_frame
-
-    def set_stop_motor(self):
-        stop_motor_lay = QHBoxLayout()
-        stop_motor_frame = QFrame()
-        stop_motor_frame.setLayout(stop_motor_lay)
-
-        stop_motor_btn = SiriusPushButton(
-            init_channel=self.mirror.stop)
-        stop_motor_btn.pressValue = 1
-        stop_motor_btn.setText(" STOP")
-        stop_motor_btn.setIcon(qta.icon('fa5.stop-circle'))
-        stop_motor_btn.setIconSize(QSize(22,22))
-        stop_motor_btn.setMaximumSize(80, 30)
-        stop_motor_lay.addWidget(stop_motor_btn)
-
-        return stop_motor_frame
+        return grp

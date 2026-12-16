@@ -122,7 +122,7 @@ LABELS_CO = {
     }
 }
 
-IHM_PREFIX = "dbAdsSta_strAdsA-"
+IHM_PREFIX = "dbAdsSta_strAdsA_"
 
 PVS_CO = {
     "CP1.CW1.035.T": {
@@ -221,17 +221,17 @@ PVS_CO = {
     },
     "GP1.HP1.QN030": {
         "position": [71.25, 18],
-        "pvname": "m12GP1HP1QN030-rPrcOut",
+        "pvname": "m12GP1HP1QN030_rPrcOut",
         "color": COLOR.dark_blue
     },
     "GP1.HP1.QN050": {
         "position": [71.25, 31.75],
-        "pvname": "m12GP1HP1QN050-rPrcOut",
+        "pvname": "m12GP1HP1QN050_rPrcOut",
         "color": COLOR.dark_blue
     },
     "GP1.HP1.QN070": {
         "position": [71.25, 38],
-        "pvname": "m12GP1HP1QN070-rPrcOut",
+        "pvname": "m12GP1HP1QN070_rPrcOut",
         "color": COLOR.dark_blue
     },
     "GP1.HP1.040.P": {
@@ -241,17 +241,17 @@ PVS_CO = {
     },
     "GP2.HP1.QN030": {
         "position": [71.25, 60],
-        "pvname": "m12GP2HP1QN030-rPrcOut",
+        "pvname": "m12GP2HP1QN030_rPrcOut",
         "color": COLOR.dark_blue
     },
     "GP2.HP1.QN050": {
         "position": [71.25, 73.75],
-        "pvname": "m12GP2HP1QN050-rPrcOut",
+        "pvname": "m12GP2HP1QN050_rPrcOut",
         "color": COLOR.dark_blue
     },
     "GP2.HP1.QN070": {
         "position": [71.25, 80],
-        "pvname": "m12GP2HP1QN070-rPrcOut",
+        "pvname": "m12GP2HP1QN070_rPrcOut",
         "color": COLOR.dark_blue
     },
     "GP2.HP1.040.P": {
@@ -262,9 +262,9 @@ PVS_CO = {
 }
 
 HEADER_CO = {
-    "Compressor 1": "dbC1Sta_strStrtS-iSta",
-    "Compressor 2": "dbC2Sta_strStrtS-iSta",
+    "Compressor 1": "dbC1Sta_strStrtS_iSta",
+    "Compressor 2": "dbC2Sta_strStrtS_iSta",
     "Sequence 1": IHM_PREFIX + "C1SeqSta",
     "Sequence 2": IHM_PREFIX + "C2SeqSta",
-    "MCD": "dbMcdSta_strStrt-iSta"
+    "MCD": "dbMcdSta_strStrt_iSta"
 }
