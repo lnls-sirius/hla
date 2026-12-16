@@ -960,7 +960,11 @@ class RFMainControl(SiriusMainWindow):
                 'Cal Eq', 'cal-eq', systems[i], buttons)
             if self.section == "SI":
                 self._addDetailButton(
-                    'CM Temp', 'temp-variations', systems[i], buttons)
+                    'CM Temp', 'temp-variations', systems[i], buttons
+                )
+                self._addDetailButton(
+                    'CLL', 'cll', systems[i], buttons
+                )
                 gbox = QGroupBox(f'System {systems[i]}', self)
                 gbox_lay = QGridLayout()
                 gbox_lay.setHorizontalSpacing(9)

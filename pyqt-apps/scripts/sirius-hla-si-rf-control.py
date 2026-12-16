@@ -8,7 +8,7 @@ import sys
 from siriushla.as_rf_control.advanced_details import ADCDACDetails, \
     AutoStartDetails, CalEqDetails, CalSysDetails, HardwareDetails, \
     LoopsDetails, RampsDetails, RFInputsDetails, TuningDetails, \
-    TempVariationDetails
+    TempVariationDetails, CryoLoadLevelerDetails
 from siriushla.as_rf_control.control import RFMainControl
 from siriushla.as_rf_control.details import CavityStatusDetails, FDLDetails, \
     LLRFInterlockDetails, SlowLoopErrorDetails, SlowLoopParametersDetails, \
@@ -40,7 +40,8 @@ specific_system_windows = {
     'rf-inputs': RFInputsDetails,
     'tuning': TuningDetails,
     'fdl': FDLDetails,
-    'temp-variations': TempVariationDetails
+    'temp-variations': TempVariationDetails,
+    'cll': CryoLoadLevelerDetails
 }
 
 general_windows = {
