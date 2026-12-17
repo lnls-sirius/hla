@@ -60,10 +60,10 @@ class RefOrbComboBox(QComboBox):
         self.setSizePolicy(QSzPlcy.Expanding, QSzPlcy.Preferred)
         self.setMaxVisibleItems(10)
         self._choose_reforb = [
-            'Zero', 'ref_orb', 'bba_orb', 'other...']
+            'Zero', 'bba_orb', 'ref_orb', 'other...']
         for item in self._choose_reforb:
             self.addItem(item)
-        self.setCurrentText('ref_orb')
+        self.setCurrentText('bba_orb')
         self.activated.connect(self._add_reforb_entry)
 
     @Slot(int)

@@ -85,14 +85,14 @@ LABELS_MANBOX = {
     }
 }
 
-IHM_PREFIX = "dbAdsSta_strAdsA-"
+IHM_PREFIX = "dbAdsSta_strAdsA_"
 
 PREFIX =  "m13DB1"
 
 PVS_MANBOX = {
     "NS1.QN020": {
         "position": [5.5, 47.5],
-        "pvname": PREFIX + "NS1QN020-rPrcOut",
+        "pvname": PREFIX + "NS1QN020_rPrcOut",
         "color": COLOR.wine
     },
     "NS1.050.L": {
@@ -113,7 +113,7 @@ PVS_MANBOX = {
     },
     "PR1.QN080": {
         "position": [51.5, 27.5],
-        "pvname": PREFIX + "PR1QN080-rPrcOut",
+        "pvname": PREFIX + "PR1QN080_rPrcOut",
         "color": COLOR.blue
     },
     "PR1.050.P": {
@@ -143,12 +143,12 @@ PVS_MANBOX = {
     },
     "PR1.EB050": {
         "position": [45, 67.5],
-        "pvname": PREFIX + "PR1EB050-rPrcOut",
+        "pvname": PREFIX + "PR1EB050_rPrcOut",
         "color": COLOR.black
     },
     "PS1.QN020": {
         "position": [62.5, 27.5],
-        "pvname": PREFIX + "PS1QN020-rPrcOut",
+        "pvname": PREFIX + "PS1QN020_rPrcOut",
         "color": COLOR.blue
     },
     "PS1.020.T": {
@@ -179,12 +179,12 @@ PVS_MANBOX = {
 }
 
 HEADER_MANBOX = {
-    "Coldmode": "m13CB1HP1QN410-iSta",
-    "Warmup": "AlmSpareAi6-bStpCbWuOff",
-    "Vaccum Mbx": "m13DB1VU1QM010-iSta",
+    "Coldmode": "m13CB1HP1QN410_iSta",
+    "Warmup": "AlmSpareAi6_bStpCbWuOff",
+    "Vaccum Mbx": "m13DB1VU1QM010_iSta",
     "Manifoldbox": "NO_PV",
     "Mbx SAT": "NO_PV",
     "Mbx LN2": "NO_PV",
     "AmbHtr OM": "NO_PV",
-    "Cold gas return": "AlmSpareAi6-bSdCGRviaCbM"
+    "Cold gas return": "AlmSpareAi6_bSdCGRviaCbM"
 }

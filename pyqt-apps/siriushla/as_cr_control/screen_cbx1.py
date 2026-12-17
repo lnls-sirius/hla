@@ -46,7 +46,7 @@ LABELS_CBX1 = {
     }
 }
 
-IHM_PREFIX = "dbAdsSta_strAdsA-"
+IHM_PREFIX = "dbAdsSta_strAdsA_"
 
 PVS_CBX1 = {
     "GP1.HP1.010.P": {
@@ -81,7 +81,7 @@ PVS_CBX1 = {
     },
     "NP1.QN010": {
         "position": [24, 39],
-        "pvname": "m13CB1NP1QN010-rPrcOut",
+        "pvname": "m13CB1NP1QN010_rPrcOut",
         "color": COLOR.wine
     },
     "LP1.110.T": {
@@ -91,12 +91,12 @@ PVS_CBX1 = {
     },
     "AE1.QN020": {
         "position": [28.75, 47],
-        "pvname": "m13CB1AE1QN020-rPrcOut",
+        "pvname": "m13CB1AE1QN020_rPrcOut",
         "color": COLOR.blue
     },
     "AE1.QN010": {
         "position": [28.75, 58.5],
-        "pvname": "m13CB1AE1QN010-rPrcOut",
+        "pvname": "m13CB1AE1QN010_rPrcOut",
         "color": COLOR.blue
     },
     "AE1.035.T": {
@@ -106,7 +106,7 @@ PVS_CBX1 = {
     },
     "AE1.QN030": {
         "position": [37.25, 58.5],
-        "pvname": "m13CB1AE1QN030-rPrcOut",
+        "pvname": "m13CB1AE1QN030_rPrcOut",
         "color": COLOR.blue
     },
     "AE1.065.T": {
@@ -116,7 +116,7 @@ PVS_CBX1 = {
     },
     "AE1.EB050": {
         "position": [41.75, 50],
-        "pvname": "m13CB1AE1EB050-rPrcOut",
+        "pvname": "m13CB1AE1EB050_rPrcOut",
         "color": COLOR.black
     },
     "RU1.AE1.065.P": {
@@ -131,7 +131,7 @@ PVS_CBX1 = {
     },
     "AE1.QN080": {
         "position": [80.5, 47],
-        "pvname": "m13CB1AE1QN080-rPrcOut",
+        "pvname": "m13CB1AE1QN080_rPrcOut",
         "color": COLOR.blue
     }
 }
@@ -155,7 +155,7 @@ LEDS_CBX1 = {
     },
     "AE1.QN030": {
         "position": [32.25, 60],
-        "pvname": "m13CB1AE1QN030-rPrcOut"
+        "pvname": "m13CB1AE1QN030_rPrcOut"
     },
     "AE1.QN080.UPPER": {
         "position": [77.3, 39.8],
@@ -168,12 +168,12 @@ LEDS_CBX1 = {
 }
 
 HEADER_CBX = {
-    "Coldmode": "m13CB1HP1QN410-iSta",
-    "Warmup": "AlmSpareAi6-bStpCbWuOff",
-    "Vaccum Cbx": "m13VU1AS1QM011-iSta",
-    "Tu 1": "m13CB1TU1QN050-iSta",
-    "Tu 2": "m13CB1TU2QN050-iSta",
-    "Cbx LN2": "m13CB1NP1QN010-iSta",
-    "Adsorber": "m13CB1AE1QN010-iSta",
-    "Cold gas return": "m13CB1PR1QN510-iSta"
+    "Coldmode": "m13CB1HP1QN410_iSta",
+    "Warmup": "AlmSpareAi6_bStpCbWuOff",
+    "Vaccum Cbx": "m13VU1AS1QM011_iSta",
+    "Tu 1": "m13CB1TU1QN050_iSta",
+    "Tu 2": "m13CB1TU2QN050_iSta",
+    "Cbx LN2": "m13CB1NP1QN010_iSta",
+    "Adsorber": "m13CB1AE1QN010_iSta",
+    "Cold gas return": "m13CB1PR1QN510_iSta"
 }
