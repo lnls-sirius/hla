@@ -244,7 +244,7 @@ class BPMOrbIntlkMainWindow(BaseObject, SiriusMainWindow):
 
         minsum_limits_wind = create_window_from_widget(
             BPMIntlkMinSumLimitsWidget,
-            title='BPM Orbit Interlock - Min. Sum. Limits Setup'
+            title='BPM Orbit Interlock - Min. Sum Limits Setup'
         )
         bt_minsum_limits = QPushButton(
             icon=qta.icon('mdi.pencil-ruler'),
@@ -256,7 +256,7 @@ class BPMOrbIntlkMainWindow(BaseObject, SiriusMainWindow):
             '#sel{min-width:25px; max-width:25px; '
             'icon-size:20px; max-height:25px; min-height:25px;}'
         )
-        bt_minsum_limits.setToolTip('Setup Min. Sum. BPMs Limits.')
+        bt_minsum_limits.setToolTip('Setup Min. Sum BPMs Limits.')
         connect_window(
             bt_minsum_limits,
             minsum_limits_wind,

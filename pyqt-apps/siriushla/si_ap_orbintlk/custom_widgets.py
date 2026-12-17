@@ -204,7 +204,7 @@ class BPMIntlkMinSumLimitsWidget(BaseObject, QWidget):
         QWidget.__init__(self, parent)
 
         self.lim_sp = ['MinSumLim-SP', ]
-        self.title = 'Min.Sum. Thresholds'
+        self.title = 'Min. Sum Thresholds'
 
         self._create_pvs('SlowSumRaw-Mon')
         self._summon = _np.zeros(len(self.BPM_NAMES), dtype=float)
@@ -379,7 +379,7 @@ class BPMIntlkPosAngLimitsWidget(BaseObject, QWidget):
     def _setupui(self):
         self.lay = QVBoxLayout(self)
         title = QLabel(
-            'BPM Orbit Interlock - Limits Setup',
+            'Position & Angle Thresholds',
             parent=self,
             alignment=Qt.AlignCenter
         )
