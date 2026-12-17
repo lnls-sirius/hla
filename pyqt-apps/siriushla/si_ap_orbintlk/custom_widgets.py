@@ -1,21 +1,51 @@
 """BPM Interlock Buttons."""
 
 import time as _time
+from copy import deepcopy
+
 import numpy as _np
-
-from qtpy.QtCore import Qt, Signal, Slot, QSize
-from qtpy.QtWidgets import QPushButton, QComboBox, QSizePolicy as QSzPlcy, \
-    QWidget, QHBoxLayout, QCheckBox, QLabel, QGridLayout, QSpinBox, QGroupBox,\
-    QDoubleSpinBox, QDialog, QVBoxLayout, QScrollArea
-
+import qtawesome as qta
 from pydm.widgets.base import PyDMWidget
+from qtpy.QtCore import QSize, Qt, QTimer, Signal, Slot
+from qtpy.QtWidgets import (
+    QAbstractItemView,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDoubleSpinBox,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy as QSzPlcy,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+from siriuspy.devices import HLOrbitInterlock
+from siriuspy.clientconfigdb import ConfigDBClient
 
-from ..widgets import SiriusLedState, QLed, SelectionMatrixWidget, \
-    SiriusConnectionSignal, SiriusLabel
-from ..widgets.dialog import ReportDialog, ProgressDialog
-from ..common.epics.task import EpicsConnector, EpicsSetter, \
-    EpicsChecker, EpicsWait
 from ..as_ap_configdb import LoadConfigDialog
+from ..common.epics.task import (
+    EpicsChecker,
+    EpicsConnector,
+    EpicsSetter,
+    EpicsWait,
+)
+from ..widgets import (
+    QLed,
+    SelectionMatrixWidget,
+    SiriusConnectionSignal,
+    SiriusLabel,
+    SiriusLedState,
+)
+from ..widgets.dialog import ProgressDialog, ReportDialog
 from .base import BaseObject
 
 
@@ -165,41 +195,24 @@ class BPMIntlkEnblWidget(_BPMSelectionWidget, PyDMWidget):
             led.setEnabled(new_conn)
 
 
-class BPMIntlkLimSPWidget(BaseObject, QWidget):
+class BPMIntlkMinSumLimitsWidget(BaseObject, QWidget):
     """BPM Orbit Interlock Limit Setpoint Widget."""
 
-    def __init__(self, parent=None, metric='', prefix=''):
+    def __init__(self, parent=None, prefix=''):
         """Init."""
         BaseObject.__init__(self, prefix)
         QWidget.__init__(self, parent)
 
-        # initialize auxiliary attributes
-        self.metric = metric.lower()
-        if 'sum' in self.metric:
-            self.lim_sp = ['MinSumLim-SP', ]
-            self.title = 'Min.Sum. Thresholds'
-        elif 'pos' in self.metric:
-            self.lim_sp = [
-                'PosXMinLim-SP', 'PosXMaxLim-SP',
-                'PosYMinLim-SP', 'PosYMaxLim-SP']
-            self.title = 'Position Thresholds'
-        elif 'ang' in self.metric:
-            self.lim_sp = [
-                'AngXMinLim-SP', 'AngXMaxLim-SP',
-                'AngYMinLim-SP', 'AngYMaxLim-SP']
-            self.title = 'Angulation Thresholds'
-        else:
-            raise ValueError(metric)
+        self.lim_sp = ['MinSumLim-SP', ]
+        self.title = 'Min. Sum Thresholds'
 
-        if 'sum' in self.metric:
-            self._create_pvs('SlowSumRaw-Mon')
-            self._summon = _np.zeros(len(self.BPM_NAMES), dtype=float)
-        else:
-            self._set_ref_orb('bba_orb')
+        self._create_pvs('SlowSumRaw-Mon')
+        self._summon = _np.zeros(len(self.BPM_NAMES), dtype=float)
 
         self.lim_pvs = {
             p: SiriusConnectionSignal(self.hlprefix.substitute(propty=p))
-            for p in self.lim_sp}
+            for p in self.lim_sp
+        }
 
         # initialize super
         self.setObjectName('SIApp')
@@ -218,88 +231,34 @@ class BPMIntlkLimSPWidget(BaseObject, QWidget):
         lay_lims.setAlignment(Qt.AlignTop)
 
         row = 0
-        if 'sum' in self.metric:
-            text = '\nThresholds must be set in FAcq rate counts,\n'\
-                'considering polynomial calibration disabled.\n'\
-                'Here we make available you to read Sum-Mon\n'\
-                'values, in Monit rate counts, and convert them\n'\
-                'to orbit interlock counts using Monit/FAcq\n'\
-                'ratio. You can also apply a scale factor to the\n'\
-                'values read.\n\n'
-            self._label_help = QLabel(text, self)
-            lay_lims.addWidget(self._label_help, row, 0, 1, 2)
 
-            row += 1
-            self._pb_get = QPushButton('Get current Sum-Mon', self)
-            self._pb_get.released.connect(self._get_new_sum)
-            lay_lims.addWidget(self._pb_get, row, 0, 1, 2)
-            row += 1
-            self._label_getsts = QLabel('\n', self)
-            lay_lims.addWidget(self._label_getsts, row, 0, 1, 2)
+        text = '\nThresholds must be set in FAcq rate counts,\n'\
+            'considering polynomial calibration disabled.\n'\
+            'Here we make available you to read Sum-Mon\n'\
+            'values, in Monit rate counts, and convert them\n'\
+            'to orbit interlock counts using Monit/FAcq\n'\
+            'ratio. You can also apply a scale factor to the\n'\
+            'values read.\n\n'
+        self._label_help = QLabel(text, self)
+        lay_lims.addWidget(self._label_help, row, 0, 1, 2)
 
-            row += 1
-            self._label_scl = QLabel('Scale: ', self)
-            lay_lims.addWidget(self._label_scl, row, 0)
-            self._spin_scl = QDoubleSpinBox(self)
-            self._spin_scl.setDecimals(2)
-            self._spin_scl.setValue(1.00)
-            self._spin_scl.setMinimum(-100.00)
-            self._spin_scl.setMaximum(+100.00)
-            lay_lims.addWidget(self._spin_scl, row, 1)
-        else:
-            self._head_value = QLabel('Value', self, alignment=Qt.AlignCenter)
-            lay_lims.addWidget(self._head_value, 0, 1)
-            self._head_send = QLabel('Apply', self, alignment=Qt.AlignCenter)
-            lay_lims.addWidget(self._head_send, 0, 2)
+        row += 1
+        self._pb_get = QPushButton('Get current Sum-Mon', self)
+        self._pb_get.released.connect(self._get_new_sum)
+        lay_lims.addWidget(self._pb_get, row, 0, 1, 2)
+        row += 1
+        self._label_getsts = QLabel('\n', self)
+        lay_lims.addWidget(self._label_getsts, row, 0, 1, 2)
 
-            self._spins, self._checks = dict(), dict()
-            for lsp in self.lim_sp:
-                row += 1
-                text = lsp.split('-')[0].split('Lim')[0]+' [nm]: '
-                label = QLabel(text, self, alignment=Qt.AlignRight)
-                lay_lims.addWidget(label, row, 0)
-                spin = QSpinBox(self)
-                self._spins[lsp] = spin
-                spin.setValue(0)
-                spin.setMinimum(-1e9)
-                spin.setMaximum(1e9)
-                lay_lims.addWidget(spin, row, 1)
-                check = QCheckBox(self)
-                self._checks[lsp] = check
-                lay_lims.addWidget(check, row, 2, alignment=Qt.AlignCenter)
-
-            row += 1
-            self._label_reforb = QLabel(
-                '\nChoose Ref.Orb. to calculate reference\n' +
-                self.title.lower()+' around which we\napply the values above:')
-            lay_lims.addWidget(self._label_reforb, row, 0, 1, 3)
-
-            row += 1
-            self._cb_reforb = RefOrbComboBox(self)
-            self._cb_reforb.refOrbChanged.connect(self._set_ref_orb)
-            lay_lims.addWidget(self._cb_reforb, row, 0, 1, 3)
-
-            if 'pos' in self.metric:
-                text = '\n\nBPM calculation consider the position\n' \
-                    'estimative:' \
-                    '\n\n(pos@downstream+pos@upstream)/2\n\n' \
-                    'where the pairs upstream/downstream\nfolow:\n' \
-                    '    - M1/M2\n' \
-                    '    - C1-1/C1-2\n' \
-                    '    - C2/C3-1\n' \
-                    '    - C3-2/C4\n'
-            elif 'ang' in self.metric:
-                text = '\n\nBPM calculation consider the angulation\n' \
-                    'estimative:' \
-                    '\n\n(pos@downstream - pos@upstream)\n\n' \
-                    'where the pairs upstream/downstream\nfolow:\n' \
-                    '    - M1/M2\n' \
-                    '    - C1-1/C1-2\n' \
-                    '    - C2/C3-1\n' \
-                    '    - C3-2/C4\n'
-            row += 1
-            self._label_help = QLabel(text, self)
-            lay_lims.addWidget(self._label_help, row, 0, 1, 3)
+        row += 1
+        self._label_scl = QLabel('Scale: ', self)
+        lay_lims.addWidget(self._label_scl, row, 0)
+        self._spin_scl = QDoubleSpinBox(self)
+        self._spin_scl.setDecimals(2)
+        self._spin_scl.setValue(1.00)
+        self._spin_scl.setMinimum(-100.00)
+        self._spin_scl.setMaximum(+100.00)
+        lay_lims.addWidget(self._spin_scl, row, 1)
 
         # BPM selection
         groupsel = QGroupBox('Select BPMs:')
@@ -349,27 +308,13 @@ class BPMIntlkLimSPWidget(BaseObject, QWidget):
         if not idxsel.size:
             return
 
-        if 'sum' in self.metric:
-            sumintlk = self._summon * self.monitsum2intlksum_factor
-            allvals = self.lim_pvs[self.lim_sp[0]].getvalue().astype(_np.int_)
-            allvals[idxsel] = self._spin_scl.value() * sumintlk[idxsel]
-            allvals[idxsel] = self.calc_intlk_metric(
-                allvals, operation='min')[idxsel]
-            values = [allvals, ]
-            pvs = [self.hlprefix.substitute(propty=self.lim_sp[0]), ]
-        else:
-            pvs, values = list(), list()
-            for lsp in self.lim_sp:
-                if not self._checks[lsp].isChecked():
-                    continue
-                lval = self._spins[lsp].value()
-                plan = 'y' if 'y' in lsp.lower() else 'x'
-                metric = self.calc_intlk_metric(
-                    self._reforb[plan], metric=self.metric)
-                allvals = self.lim_pvs[lsp].getvalue()
-                allvals[idxsel] = _np.round(metric[idxsel] + lval)
-                values.append(allvals)
-                pvs.append(self.hlprefix.substitute(propty=lsp))
+        sumintlk = self._summon * self.monitsum2intlksum_factor
+        allvals = self.lim_pvs[self.lim_sp[0]].getvalue().astype(_np.int_)
+        allvals[idxsel] = self._spin_scl.value() * sumintlk[idxsel]
+        allvals[idxsel] = self.calc_intlk_metric(
+            allvals, operation='min')[idxsel]
+        values = [allvals, ]
+        pvs = [self.hlprefix.substitute(propty=self.lim_sp[0]), ]
 
         delays = [0.0, ] * len(pvs)
 
@@ -399,6 +344,320 @@ class BPMIntlkLimSPWidget(BaseObject, QWidget):
             self._items_success.append((item, True))
         else:
             self._items_fail.append(item)
+
+
+class BPMIntlkPosAngLimitsWidget(BaseObject, QWidget):
+    """BPM Orbit Interlock Limit Setpoint Widget."""
+
+    def __init__(self, parent=None, prefix=''):
+        """Init."""
+        BaseObject.__init__(self, prefix)
+        QWidget.__init__(self, parent)
+
+        self._reforb = 'bba_orb'
+
+        # initialize super
+        self.setObjectName('SIApp')
+
+        self.device = HLOrbitInterlock()
+        self.device.wait_for_connection(timeout=5.0)  # s
+        if not self.device.connected:
+            QMessageBox.warning(
+                parent,
+                'Connection Error',
+                'Could not connect to HLOrbitInterlock device.'
+            )
+            QTimer.singleShot(0, self._self_destruct)
+            return
+        self.enbl_signal = SiriusConnectionSignal(
+            "SI-Glob:AP-OrbIntlk:Enable-Sts"
+        )
+
+        self._setupui()
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def _setupui(self):
+        self.lay = QVBoxLayout(self)
+        title = QLabel(
+            'Position & Angle Thresholds',
+            parent=self,
+            alignment=Qt.AlignCenter
+        )
+        title.setStyleSheet("font-weight: bold;")
+
+        self.lay.addWidget(title)
+        body = QWidget(self)
+        lay = QGridLayout(body)
+
+        tablegp = QGroupBox('Limits Table', parent=self)
+        _lay = QHBoxLayout(tablegp)
+        self.limits_table = _PosAngLimitsTableWidget(
+            self.device.get_standard_interlock_limits_definitions(),
+            parent=self,
+        )
+        _lay.addWidget(self.limits_table, alignment=Qt.AlignCenter)
+        lay.addWidget(tablegp, 0, 0, 1, 2)
+
+        ctrlgp = self._setup_control_wid()
+        lay.addWidget(ctrlgp)
+
+        self.lay.addWidget(body)
+
+    def _setup_control_wid(self):
+        wid = QGroupBox('Limits Control', self)
+        lay = QHBoxLayout(wid)
+
+        reforbgp = QGroupBox('', self)
+        _lay = QHBoxLayout(reforbgp)
+        _lay.addWidget(QLabel('Select Ref. Orb.:'))
+        self.reforbcb = RefOrbComboBox(self)
+        self.reforbcb.setCurrentText(self._reforb)
+        self.reforbcb.refOrbChanged.connect(self._update_reforb)
+        _lay.addWidget(self.reforbcb)
+
+        lay.addWidget(reforbgp)
+
+        self.applygp = QGroupBox('', self)
+        _lay = QHBoxLayout(self.applygp)
+        self.btn_apply = QPushButton(self)
+        self.btn_apply.setText(' Apply Limits')
+        self.btn_apply.setIcon(qta.icon('fa5s.hammer'))
+        self.btn_apply.clicked.connect(self._apply_limits)
+        self.enbl_signal.new_value_signal[int].connect(
+            self._handle_apply
+        )
+        self._handle_apply(self.enbl_signal.value)
+
+        self.btn_apply.setAutoDefault(False)
+        self.btn_apply.setDefault(False)
+
+        _lay.addWidget(self.btn_apply)
+
+        lay.addWidget(self.applygp)
+
+        return wid
+
+    def _update_reforb(self, value):
+        self._reforb = str(value)
+
+    def _handle_apply(self, value):
+        enbl = not bool(value)
+        self.btn_apply.setEnabled(enbl)
+        if enbl:
+            self.btn_apply.setToolTip("")
+            self.applygp.unsetCursor()
+        else:
+            self.btn_apply.setToolTip(
+                "Action denied: Orbit Interlock is enabled."
+                "\nDisable it before setting new limits."
+            )
+            self.applygp.setCursor(Qt.ForbiddenCursor)
+
+    def _apply_limits(self):
+        hlorbintlk = self.device
+
+        refx = _np.zeros(160, dtype=float)
+        refy = refx.copy()
+
+        clt = ConfigDBClient(config_type='si_orbit')
+        conf = self._reforb
+        if conf.lower() != 'zero':
+            reforb = clt.get_config_value(conf)
+            refx, refy = reforb['x'], reforb['y']
+
+        limits = self.limits_table.get_data()
+
+        hlorbintlk.set_interlock_limits(
+            refx=refx,
+            refy=refy,
+            limits=limits,
+        )
+
+
+class _PosAngLimitsTableWidget(QWidget):
+    """Orbit Interlock Limits Table."""
+
+    COLS = [
+        'Sector',
+        'Pos X  [\u03BCm]',  # \u03BC == "mu"
+        'Pos Y  [\u03BCm]',
+        'Ang X  [\u03BCrad]',
+        'Ang Y  [\u03BCrad]',
+    ]
+    KEYS = ['psx', 'psy', 'agx', 'agy']
+    DEF_LIM = 1000
+    MAX_LIM = 10_000
+    MIN_LIM = 0
+    SECTORS = tuple(
+        f'{i:02d}' + (
+            "SB" if i % 2 == 0 else
+            "SA" if i % 4 == 1 else
+            "SP"
+        )
+        for i in range(1, 20 + 1)
+    )
+
+    def __init__(self, initial_data=None, parent=None):
+        super().__init__(parent)
+        self._setupui()
+        self._default_data = None
+        if initial_data:
+            self._default_data = deepcopy(initial_data)
+            self.set_data(initial_data)
+        self._sync_combobox()
+        self.setMinimumSize(600, 400)
+        self.setMaximumSize(600, 400)
+
+    def _setupui(self):
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+
+        self.table = QTableWidget(0, len(self.COLS), self)
+        self.table.setHorizontalHeaderLabels(self.COLS)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
+
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.Stretch)
+
+        btn_lay = QHBoxLayout()
+
+        self.cb_sector = QComboBox(self)
+        self.cb_sector.setMinimumWidth(90)
+
+        self.btn_add = QPushButton('+ Add', self)
+        self.btn_del = QPushButton('- Remove Selected', self)
+        self.btn_rst = QPushButton('Restore defaults', self)
+
+        self.btn_add.clicked.connect(self._on_add_clicked)
+        self.btn_del.clicked.connect(self.remove_selected_rows)
+        self.btn_rst.clicked.connect(self.restore_defaults)
+
+        for btn in (self.btn_add, self.btn_del, self.btn_rst):
+            btn.setAutoDefault(False)
+            btn.setDefault(False)
+
+        add_wid = QGroupBox()
+        _lay = QHBoxLayout(add_wid)
+        _lay.addWidget(self.btn_add)
+        _lay.addWidget(QLabel('sector:'))
+        _lay.addWidget(self.cb_sector)
+
+        btn_lay.addWidget(add_wid)
+        btn_lay.addStretch()
+        btn_lay.addWidget(self.btn_del)
+        btn_lay.addWidget(self.btn_rst)
+
+        lay.addWidget(self.table)
+        lay.addLayout(btn_lay)
+
+    def _get_used_keys(self):
+        """."""
+        used = set()
+        for row in range(self.table.rowCount()):
+            item = self.table.item(row, 0)
+            if item:
+                used.add(item.text().strip())
+        return used
+
+    def _sync_combobox(self):
+        """."""
+        used = self._get_used_keys()
+        available = [sec for sec in self.SECTORS if sec not in used]
+
+        self.cb_sector.clear()
+        self.cb_sector.addItems(available)
+
+        has_available = len(available) > 0
+        self.cb_sector.setEnabled(has_available)
+        self.btn_add.setEnabled(has_available)
+
+    def _create_spinbox(self, value=DEF_LIM):
+        """."""
+        sb = QSpinBox(self)  # (int ?)
+        sb.setRange(self.MIN_LIM, self.MAX_LIM)
+        sb.setSingleStep(50)
+        sb.setValue(int(value))
+        sb.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        sb.setFocusPolicy(Qt.ClickFocus)
+        sb.wheelEvent = lambda event: event.ignore()
+        return sb
+
+    def _on_add_clicked(self):
+        """."""
+        key = self.cb_sector.currentText()
+        if key:
+            self.add_row(key_name=key)
+
+    def add_row(self, key_name='', values=None):
+        """."""
+        if key_name not in self.SECTORS:
+            return
+
+        used_keys = self._get_used_keys()
+        if key_name in used_keys:
+            return
+
+        if values is None:
+            values = {key: self.DEF_LIM for key in self.KEYS}
+
+        row = 0
+        for _key in sorted(list(used_keys), key=lambda x: int(x[:2])):
+            if int(key_name[:2]) > int(_key[:2]):
+                row += 1
+            else:
+                break
+        self.table.insertRow(row)
+
+        key_item = QTableWidgetItem(str(key_name))
+        key_item.setTextAlignment(Qt.AlignCenter)
+        key_item.setFlags(key_item.flags() & ~Qt.ItemIsEditable)
+        self.table.setItem(row, 0, key_item)
+
+        for col_idx, dict_key in enumerate(self.KEYS, start=1):
+            val = values.get(dict_key, 0.0)
+            self.table.setCellWidget(row, col_idx, self._create_spinbox(val))
+
+        self._sync_combobox()
+
+    def remove_selected_rows(self):
+        """."""
+        selected_rows = sorted(
+            {idx.row() for idx in self.table.selectedIndexes()},
+            reverse=True
+        )
+        if not selected_rows:
+            return
+        for row in selected_rows:
+            self.table.removeRow(row)
+
+        self._sync_combobox()
+
+    def restore_defaults(self):
+        self.set_data(self._default_data)
+
+    def set_data(self, data_dict):
+        """."""
+        self.table.setRowCount(0)
+        if not data_dict:
+            return
+        if not isinstance(data_dict, dict):
+            return
+        for key in data_dict.keys():
+            self.add_row(key, data_dict[key])
+        self._sync_combobox()
+
+    def get_data(self):
+        """."""
+        result = {}
+        for row in range(self.table.rowCount()):
+            key = self.table.item(row, 0).text().strip()
+            row_vals = {}
+            for col_idx, dict_key in enumerate(self.KEYS, start=1):
+                spinbox = self.table.cellWidget(row, col_idx)
+                row_vals[dict_key] = spinbox.value()
+            result[key] = row_vals
+        return result
 
 
 class MonitoredDevicesDialog(BaseObject, QDialog):

@@ -1,25 +1,43 @@
 """BPM Orbit Interlock Main Window."""
 
-from qtpy.QtCore import Qt
-from qtpy.QtWidgets import QWidget, QGridLayout, QLabel, QGroupBox, \
-    QPushButton, QSizePolicy as QSzPlcy, QVBoxLayout, QMenuBar, QAction
-
 import qtawesome as qta
-
 from pydm.widgets import PyDMPushButton
-
+from qtpy.QtCore import Qt
+from qtpy.QtWidgets import (
+    QAction,
+    QGridLayout,
+    QGroupBox,
+    QLabel,
+    QMenuBar,
+    QPushButton,
+    QSizePolicy as QSzPlcy,
+    QVBoxLayout,
+    QWidget,
+)
 from siriuspy.envars import VACA_PREFIX as _vaca_prefix
 from siriuspy.orbintlk.csdev import ETypes as _ETypes
 
-from ..widgets import SiriusMainWindow, SiriusPushButton, SiriusLedAlert, \
-    PyDMLogLabel, SiriusEnumComboBox, SiriusSpinbox, SiriusLabel, \
-    SiriusLedState, PyDMStateButton
+from ..util import connect_newprocess, connect_window, get_appropriate_color
+from ..widgets import (
+    PyDMLogLabel,
+    PyDMStateButton,
+    SiriusEnumComboBox,
+    SiriusLabel,
+    SiriusLedAlert,
+    SiriusLedState,
+    SiriusMainWindow,
+    SiriusPushButton,
+    SiriusSpinbox,
+)
 from ..widgets.dialog import StatusDetailDialog
 from ..widgets.windows import create_window_from_widget
-from ..util import get_appropriate_color, connect_window, connect_newprocess
 from .base import BaseObject
-from .custom_widgets import BPMIntlkEnblWidget, BPMIntlkLimSPWidget, \
-    MonitoredDevicesDialog
+from .custom_widgets import (
+    BPMIntlkEnblWidget,
+    BPMIntlkMinSumLimitsWidget,
+    BPMIntlkPosAngLimitsWidget,
+    MonitoredDevicesDialog,
+)
 from .graphics import GraphMonitorWidget
 
 
@@ -176,18 +194,18 @@ class BPMOrbIntlkMainWindow(BaseObject, SiriusMainWindow):
             'Ang.': 'Ang',
         }
         ld_enblsel = QLabel(
-            'Enable: ', alignment=Qt.AlignRight | Qt.AlignVCenter)
+            'Enable:')
         ld_lim = QLabel(
-            'Thresholds: ', alignment=Qt.AlignRight | Qt.AlignVCenter)
+            'Thresholds:')
         ld_clr = QLabel(
-            'Reset: ', self, alignment=Qt.AlignRight | Qt.AlignVCenter)
+            'Reset:')
 
         wid = QGroupBox('BPM Settings')
         lay = QGridLayout(wid)
-        lay.setAlignment(Qt.AlignTop | Qt.AlignRight)
-        lay.addWidget(ld_enblsel, 1, 0)
-        lay.addWidget(ld_lim, 2, 0)
-        lay.addWidget(ld_clr, 3, 0)
+        lay.setAlignment(Qt.AlignTop)
+        lay.addWidget(ld_enblsel, 1, 0, alignment=Qt.AlignCenter)
+        lay.addWidget(ld_lim, 3, 0, alignment=Qt.AlignCenter)
+        lay.addWidget(ld_clr, 2, 0, alignment=Qt.AlignCenter)
 
         col = 1
         for intlktype, pvstr in intlk2pvstr.items():
@@ -211,21 +229,6 @@ class BPMOrbIntlkMainWindow(BaseObject, SiriusMainWindow):
                     prefix=self.prefix)
                 lay.addWidget(bt_enblsel, 1, col, alignment=Qt.AlignCenter)
 
-                sel_lim_wind = create_window_from_widget(
-                    BPMIntlkLimSPWidget,
-                    title='BPM Orbit Interlock - '+intlktype +
-                    (' Threshold' if 'Thres' not in intlktype else '') +
-                    ' Setpoint')
-                bt_lim = QPushButton(qta.icon('fa5s.tasks'), '', self)
-                bt_lim.setToolTip('Open window to set BPMs thresholds.')
-                bt_lim.setObjectName('sel')
-                bt_lim.setStyleSheet(
-                    '#sel{min-width:25px; max-width:25px; icon-size:20px;}')
-                connect_window(
-                    bt_lim, sel_lim_wind, parent=self,
-                    metric=intlktype, prefix=self.prefix)
-                lay.addWidget(bt_lim, 2, col, alignment=Qt.AlignCenter)
-
             if 'Sum' not in intlktype:
                 propty = f'ResetBPM{pvstr}-Cmd'
                 bt_clr = SiriusPushButton(
@@ -235,9 +238,55 @@ class BPMOrbIntlkMainWindow(BaseObject, SiriusMainWindow):
                 bt_clr.setObjectName('clr')
                 bt_clr.setStyleSheet(
                     '#clr{min-width:25px; max-width:25px; icon-size:20px;}')
-                lay.addWidget(bt_clr, 3, col, alignment=Qt.AlignCenter)
+                lay.addWidget(bt_clr, 2, col, alignment=Qt.AlignCenter)
 
             col += 1
+
+        minsum_limits_wind = create_window_from_widget(
+            BPMIntlkMinSumLimitsWidget,
+            title='BPM Orbit Interlock - Min. Sum Limits Setup'
+        )
+        bt_minsum_limits = QPushButton(
+            icon=qta.icon('mdi.pencil-ruler'),
+            text='',
+            parent=self,
+        )
+        bt_minsum_limits.setObjectName('sel')
+        bt_minsum_limits.setStyleSheet(
+            '#sel{min-width:25px; max-width:25px; '
+            'icon-size:20px; max-height:25px; min-height:25px;}'
+        )
+        bt_minsum_limits.setToolTip('Setup Min. Sum BPMs Limits.')
+        connect_window(
+            bt_minsum_limits,
+            minsum_limits_wind,
+            parent=self,
+            prefix=self.prefix,
+        )
+        lay.addWidget(bt_minsum_limits, 3, 1, 1, 1, alignment=Qt.AlignCenter)
+
+        posang_limits_wind = create_window_from_widget(
+            BPMIntlkPosAngLimitsWidget,
+            title='BPM Orbit Interlock - Position & Angle Limits Setup'
+        )
+        bt_posang_limits = QPushButton(
+            icon=qta.icon('mdi.pencil-ruler'),
+            text=' Setup',
+            parent=self,
+        )
+        bt_posang_limits.setToolTip('Setup Pos. & Ang. BPMs Limits.')
+        bt_posang_limits.setObjectName('setup')
+        bt_posang_limits.setStyleSheet(
+            '#setup{font-weight: bold; max-height:25px; '
+            'min-height:25px; icon-size:20px; }'
+        )
+        connect_window(
+            bt_posang_limits,
+            posang_limits_wind,
+            parent=self,
+            prefix=self.prefix,
+        )
+        lay.addWidget(bt_posang_limits, 3, 2, 1, 2)
 
         return wid
 
