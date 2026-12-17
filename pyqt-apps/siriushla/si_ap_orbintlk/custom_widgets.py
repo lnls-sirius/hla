@@ -195,7 +195,158 @@ class BPMIntlkEnblWidget(_BPMSelectionWidget, PyDMWidget):
             led.setEnabled(new_conn)
 
 
-class BPMIntlkLimitsWidget(BaseObject, QWidget):
+class BPMIntlkMinSumLimitsWidget(BaseObject, QWidget):
+    """BPM Orbit Interlock Limit Setpoint Widget."""
+
+    def __init__(self, parent=None, prefix=''):
+        """Init."""
+        BaseObject.__init__(self, prefix)
+        QWidget.__init__(self, parent)
+
+        self.lim_sp = ['MinSumLim-SP', ]
+        self.title = 'Min.Sum. Thresholds'
+
+        self._create_pvs('SlowSumRaw-Mon')
+        self._summon = _np.zeros(len(self.BPM_NAMES), dtype=float)
+
+        self.lim_pvs = {
+            p: SiriusConnectionSignal(self.hlprefix.substitute(propty=p))
+            for p in self.lim_sp
+        }
+
+        # initialize super
+        self.setObjectName('SIApp')
+
+        self._setupUi()
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def _setupUi(self):
+        title = QLabel(self.title, self, alignment=Qt.AlignCenter)
+        title.setStyleSheet("font-weight: bold;")
+        title.setSizePolicy(QSzPlcy.Preferred, QSzPlcy.Maximum)
+
+        # limit setpoints
+        self._wid_lims = QGroupBox('Select Thresholds: ')
+        lay_lims = QGridLayout(self._wid_lims)
+        lay_lims.setAlignment(Qt.AlignTop)
+
+        row = 0
+
+        text = '\nThresholds must be set in FAcq rate counts,\n'\
+            'considering polynomial calibration disabled.\n'\
+            'Here we make available you to read Sum-Mon\n'\
+            'values, in Monit rate counts, and convert them\n'\
+            'to orbit interlock counts using Monit/FAcq\n'\
+            'ratio. You can also apply a scale factor to the\n'\
+            'values read.\n\n'
+        self._label_help = QLabel(text, self)
+        lay_lims.addWidget(self._label_help, row, 0, 1, 2)
+
+        row += 1
+        self._pb_get = QPushButton('Get current Sum-Mon', self)
+        self._pb_get.released.connect(self._get_new_sum)
+        lay_lims.addWidget(self._pb_get, row, 0, 1, 2)
+        row += 1
+        self._label_getsts = QLabel('\n', self)
+        lay_lims.addWidget(self._label_getsts, row, 0, 1, 2)
+
+        row += 1
+        self._label_scl = QLabel('Scale: ', self)
+        lay_lims.addWidget(self._label_scl, row, 0)
+        self._spin_scl = QDoubleSpinBox(self)
+        self._spin_scl.setDecimals(2)
+        self._spin_scl.setValue(1.00)
+        self._spin_scl.setMinimum(-100.00)
+        self._spin_scl.setMaximum(+100.00)
+        lay_lims.addWidget(self._spin_scl, row, 1)
+
+        # BPM selection
+        groupsel = QGroupBox('Select BPMs:')
+        groupsel.setObjectName('groupsel')
+        groupsel.setStyleSheet(
+            '#groupsel{min-width: 27em; max-width: 27em;}')
+        self._bpm_sel = _BPMSelectionWidget(
+            self, show_toggle_all_false=False,
+            toggle_all_true_text='Select All', prefix=self.prefix)
+        lay_groupsel = QGridLayout(groupsel)
+        lay_groupsel.addWidget(self._bpm_sel)
+
+        # connect signals and slots
+        self._bpm_sel.applyChangesClicked.connect(self.send_value)
+
+        lay = QGridLayout(self)
+        lay.addWidget(title, 0, 0, 1, 2)
+        lay.addWidget(self._wid_lims, 1, 0)
+        lay.addWidget(groupsel, 1, 1)
+
+    def _set_ref_orb(self, text):
+        self._reforb = dict()
+        if text.lower() == 'zero':
+            self._reforb['x'] = _np.zeros(len(self.BPM_NAMES), dtype=float)
+            self._reforb['y'] = _np.zeros(len(self.BPM_NAMES), dtype=float)
+        else:
+            data = self.get_ref_orb(text)
+            self._reforb['x'] = data['x']
+            self._reforb['y'] = data['y']
+
+    def _get_new_sum(self):
+        self._summon = _np.array(
+            self._get_values('SlowSumRaw-Mon'), dtype=float)
+        text = 'Read at ' + _time.strftime(
+            '%d/%m/%Y %H:%M:%S\n', _time.localtime(_time.time()))
+        self._label_getsts.setText(text)
+
+    def send_value(self):
+        """Send new value."""
+        idxsel = list()
+        for idx, wid in enumerate(self._bpm_sel.widgets):
+            check = wid.findChild(QCheckBox)
+            if check.isChecked():
+                idxsel.append(idx)
+                check.setChecked(False)
+        idxsel = _np.array(idxsel, dtype=int)
+        if not idxsel.size:
+            return
+
+        sumintlk = self._summon * self.monitsum2intlksum_factor
+        allvals = self.lim_pvs[self.lim_sp[0]].getvalue().astype(_np.int_)
+        allvals[idxsel] = self._spin_scl.value() * sumintlk[idxsel]
+        allvals[idxsel] = self.calc_intlk_metric(
+            allvals, operation='min')[idxsel]
+        values = [allvals, ]
+        pvs = [self.hlprefix.substitute(propty=self.lim_sp[0]), ]
+
+        delays = [0.0, ] * len(pvs)
+
+        self._items_success = list()
+        self._items_fail = list()
+        conn = EpicsConnector(pvs, parent=self)
+        task_set = EpicsSetter(pvs, values, delays, parent=self)
+        task_sleep = EpicsWait([None, ]*10, wait_time=2.0, parent=self)
+        task_check = EpicsChecker(pvs, values, delays, parent=self)
+        task_check.itemChecked.connect(self._check_status)
+
+        dlg = ProgressDialog(
+            ['Connecting...', 'Setting...', 'Waiting...', 'Checking...'],
+            [conn, task_set, task_sleep, task_check], parent=self)
+        ret = dlg.exec_()
+        if ret == dlg.Rejected:
+            return
+
+        if self._items_fail:
+            report = ReportDialog(self._items_fail, self)
+            report.exec_()
+            return
+
+    @Slot(str, bool)
+    def _check_status(self, item, status):
+        if status:
+            self._items_success.append((item, True))
+        else:
+            self._items_fail.append(item)
+
+
+class BPMIntlkPosAngLimitsWidget(BaseObject, QWidget):
     """BPM Orbit Interlock Limit Setpoint Widget."""
 
     def __init__(self, parent=None, prefix=''):
@@ -240,7 +391,7 @@ class BPMIntlkLimitsWidget(BaseObject, QWidget):
 
         tablegp = QGroupBox('Limits Table', parent=self)
         _lay = QHBoxLayout(tablegp)
-        self.limits_table = _LimitsTableWidget(
+        self.limits_table = _PosAngLimitsTableWidget(
             self.device.get_standard_interlock_limits_definitions(),
             parent=self,
         )
@@ -323,7 +474,7 @@ class BPMIntlkLimitsWidget(BaseObject, QWidget):
         )
 
 
-class _LimitsTableWidget(QWidget):
+class _PosAngLimitsTableWidget(QWidget):
     """Orbit Interlock Limits Table."""
 
     COLS = [
