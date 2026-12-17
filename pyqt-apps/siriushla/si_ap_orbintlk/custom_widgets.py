@@ -594,13 +594,19 @@ class _PosAngLimitsTableWidget(QWidget):
         if key_name not in self.SECTORS:
             return
 
-        if key_name in self._get_used_keys():
+        used_keys = self._get_used_keys()
+        if key_name in used_keys:
             return
 
         if values is None:
             values = {key: self.DEF_LIM for key in self.KEYS}
 
-        row = self.table.rowCount()
+        row = 0
+        for _key in sorted(list(used_keys), key=lambda x: int(x[:2])):
+            if int(key_name[:2]) > int(_key[:2]):
+                row += 1
+            else:
+                break
         self.table.insertRow(row)
 
         key_item = QTableWidgetItem(str(key_name))
@@ -637,11 +643,7 @@ class _PosAngLimitsTableWidget(QWidget):
             return
         if not isinstance(data_dict, dict):
             return
-        ordered_keys = sorted(
-            data_dict.keys(),
-            key=lambda k: self.SECTORS.index(k) if k in self.SECTORS else 999
-        )
-        for key in ordered_keys:
+        for key in data_dict.keys():
             self.add_row(key, data_dict[key])
         self._sync_combobox()
 
