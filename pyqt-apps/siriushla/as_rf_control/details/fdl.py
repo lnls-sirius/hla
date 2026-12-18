@@ -234,6 +234,7 @@ class FDLDetails(SiriusDialog):
         graph.setAutoRangeX(True)
         graph.setAutoRangeY(True)
         graph.setAxisColor(QColor(0, 0, 0))
+        graph.setLabel('bottom', text='Time', units='us')
 
         return graph
 
